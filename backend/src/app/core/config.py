@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +22,20 @@ class Settings(DatabaseSettings):
     shop_currency: str
     phone_default_country_code: str | None = None
     cors_origins: list[str] = []
+
+    # Ключ подписи сессий. Обязателен, минимум 32 символа
+    jwt_secret: SecretStr
+    # Сколько минут живёт вход
+    session_ttl_minutes: int = 480
+    # Cookie только по HTTPS; для локальной работы по http задайте false
+    cookie_secure: bool = True
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _secret_is_long_enough(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("jwt_secret must be at least 32 characters")
+        return value
 
     # Уведомления о заявках в Telegram. Если не заданы — заявка только сохраняется в БД
     telegram_bot_token: str | None = None

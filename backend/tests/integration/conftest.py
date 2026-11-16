@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 import pytest_asyncio
+from pydantic import SecretStr
 from sqlalchemy import insert, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
@@ -76,6 +77,7 @@ async def client(session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
         shop_currency="RUB",
         phone_default_country_code="996",
         cors_origins=[ORIGIN],
+        jwt_secret=SecretStr("test-secret-" + "x" * 32),
     )
     app = create_app(settings)
 

@@ -7,7 +7,13 @@ DATABASE_URL = "postgresql+asyncpg://user:pass@db:5432/shop"
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("DATABASE_URL", "SHOP_CURRENCY", "PHONE_DEFAULT_COUNTRY_CODE", "SMTP_USER"):
+    for name in (
+        "DATABASE_URL",
+        "SHOP_CURRENCY",
+        "PHONE_DEFAULT_COUNTRY_CODE",
+        "SMTP_USER",
+        "JWT_SECRET",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -33,6 +39,7 @@ def test_empty_variables_are_treated_as_unset(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("SHOP_CURRENCY", "RUB")
     monkeypatch.setenv("PHONE_DEFAULT_COUNTRY_CODE", "")
     monkeypatch.setenv("SMTP_USER", "")
+    monkeypatch.setenv("JWT_SECRET", "")
 
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
 

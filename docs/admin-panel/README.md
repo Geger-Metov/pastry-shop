@@ -36,7 +36,7 @@ may add later.
 |---|----------|-----|-------------------------------|
 | 1 | Staff are stored in `staff_user`. Roles: `admin` (everything) and `baker` (leads: read and change status). | The table and the model are already designed. | One `users` table with a `customer` role. |
 | 2 | Passwords are hashed with Argon2 (`pwdlib[argon2]`). Hashing is behind a `PasswordHasher` Protocol. | Argon2 is the modern default, and a Protocol lets use-case tests use a fast fake. | bcrypt; storing anything reversible. |
-| 3 | Session = a signed JWT (`PyJWT`) in an `HttpOnly` cookie named `session`. Lifetime 1 hour. No refresh token in version 1. | JavaScript cannot read the cookie, so XSS cannot steal the token. Simple to build and to test. | Token in `localStorage`; refresh tokens stored in the database. |
+| 3 | Session = a signed JWT (`PyJWT`) in an `HttpOnly` cookie named `session`. Lifetime 8 hours (`SESSION_TTL_MINUTES=480`, one work day). No refresh token in version 1. | JavaScript cannot read the cookie, so XSS cannot steal the token. Simple to build and to test. With no refresh token, a one-hour session would log staff out several times a day, so we use a longer lifetime. | Token in `localStorage`; refresh tokens stored in the database. |
 | 4 | On every request the backend loads the staff user from the database and checks `is_active`. | A disabled account stops working at once, not when the token expires. | Trusting the role inside the token. |
 | 5 | The SPA and the API share one origin: the Vite dev server (and Caddy in production) proxy `/api` to FastAPI and remove the prefix. | The cookie is first-party, and there is no CORS to configure. | Different origins with `credentials: "include"` and CORS. |
 | 6 | Cookie flags: `HttpOnly`, `SameSite=Lax`, `Secure` outside development, `Path=/`. | Protects against cross-site requests. | `SameSite=None`. |
@@ -44,6 +44,9 @@ may add later.
 | 8 | The first admin is created by a command (`create-admin`), never through a public endpoint. More staff are created by an admin through `POST /staff`. | There is no way to register yourself as staff. | A public sign-up with manual approval. |
 | 9 | Staff passwords: 12 to 128 characters. | There are few accounts, so a longer minimum is cheap. | 8 characters. |
 | 10 | `login` gives the same error and does the same amount of work for "unknown email" and "wrong password". | Prevents finding out which emails exist, by message or by timing. | Specific messages. |
+| 11 | The admin interface is in Russian only. All texts live in one file (for example `src/messages.ts`), not inside components. | The shop staff speak Russian. One file keeps adding another language easy later. | Translations with `next-intl`-style files from the start. |
+| 12 | Bakers see only the lead details (desired date, servings, budget, decor, design description, comment). Name, phone and email are hidden from them. The **backend** removes these fields for the `baker` role. | Hiding fields only in the UI is not security: the browser still receives them. | Showing everything to every staff member. |
+| 13 | When a request returns 401 while the app believed the user was logged in, the app opens `/login?reason=expired&next=<current path>`. The login page shows "Сессия истекла, войдите снова", and after a successful login the user returns to `next`. A first visit with no cookie shows a plain login page. | The user understands what happened and keeps their place. | Silent redirect to the login page. |
 
 ## Customers (decision postponed)
 
@@ -81,8 +84,8 @@ sequenceDiagram
 | `POST /auth/login` | public | Body `{email, password}`. Sets the `session` cookie. Returns the staff user (no hash). | 401 `Invalid email or password`; 422 bad body |
 | `POST /auth/logout` | any staff | Clears the cookie. | none |
 | `GET /auth/me` | any staff | Current staff user. The SPA calls it on start. | 401 |
-| `GET /leads` | admin, baker | Query: `limit` (1 to 100, default 20), `offset`, `status`. Newest first. Returns `{items, total}`. | 401, 422 |
-| `GET /leads/{id}` | admin, baker | One lead. | 401, 404 |
+| `GET /leads` | admin, baker | Query: `limit` (1 to 100, default 20), `offset`, `status`. Newest first. Returns `{items, total}`. For `baker`, the contact fields (`name`, `phone`, `email`) are `null`. | 401, 422 |
+| `GET /leads/{id}` | admin, baker | One lead. Contact fields are `null` for `baker`. | 401, 404 |
 | `PATCH /leads/{id}` | admin, baker | Body `{status}`. Only allowed transitions. | 401, 404, 409 transition not allowed, 422 |
 | `POST /staff` | admin | Create a staff user. | 401, 403, 409 email exists, 422 |
 | `POST /leads` | public | Already exists. Stays public. | |
@@ -119,8 +122,22 @@ is set only by the future "create an order from a lead" feature, which also fill
 - **End to end:** Playwright in `admin/e2e/` for login, wrong password, change a status,
   logout, and a redirect when logged out.
 
-## Open questions
+## Questions that were open (now decided)
 
-- Which language does the admin interface use? (Suggestion: Russian only to start.)
-- Do bakers need to see phone numbers, or only the lead details?
-- Should an inactive session show a "session expired" message or just open the login page?
+1. **Interface language:** Russian only. See decision 11.
+2. **What bakers see:** only the lead details, without contact data. See decision 12.
+   Note: the lead `name` is treated as contact data and is hidden too. If bakers need it to
+   tell orders apart, change this decision and the `LeadOut` schema for the `baker` role.
+3. **Expired session:** show a message and return the user to the page they were on.
+   See decision 13.
+
+## Details of the session-expiry flow (decision 13)
+
+- The first `GET /auth/me` on start is **not** an expiry: a 401 there means "not logged in",
+  so the app shows the plain login page.
+- A 401 from any later request is an expiry. One place (a client middleware or an error
+  handler in the API client) handles it, so every screen behaves the same.
+- `next` must be a relative path that starts with a single `/` and not with `//`. Otherwise
+  ignore it and go to `/`. This prevents an open redirect.
+- A mutation that fails with 401 (for example "change status") must show that it was not
+  saved. It must never look successful before the redirect.

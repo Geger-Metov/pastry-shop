@@ -35,6 +35,9 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
       SHOP_CURRENCY: ${SHOP_CURRENCY:?задайте SHOP_CURRENCY в .env}
       PHONE_DEFAULT_COUNTRY_CODE: ${PHONE_DEFAULT_COUNTRY_CODE:-}
+      JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
+      SESSION_TTL_MINUTES: ${SESSION_TTL_MINUTES:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
       # Необязательно: без них заявки только сохраняются в БД
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
