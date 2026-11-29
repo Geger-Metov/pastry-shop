@@ -1,36 +1,36 @@
 -- =============================================================================
--- Кондитерская: схема БД (PostgreSQL 18)
+-- Pastry shop: database schema (PostgreSQL 18)
 --
--- Соглашения
+-- Conventions
 --   * PK            : bigint GENERATED ALWAYS AS IDENTITY
---   * время         : timestamptz (хранится в UTC, показывается в Asia/Bishkek)
---   * деньги        : numeric(10, 2); валюта - orders.currency (ISO 4217, снимок на момент
---                     заказа), одна на магазин, значение берётся из настроек приложения;
---                     язык интерфейса (locale) на валюту не влияет
---   * статусы       : varchar + CHECK, значения совпадают с StrEnum в backend/src/app/domain
---   * переводы      : отдельная таблица <entity>_translation (PK = сущность + locale)
---   * FK            : Postgres НЕ создаёт индексы на внешние ключи сам - создаём явно
---   * имена индексов: <table>_<column>_idx
+--   * time          : timestamptz (stored in UTC, shown in Asia/Bishkek)
+--   * money         : numeric(10, 2); the currency is orders.currency (ISO 4217, a snapshot at
+--                     the time of the order), one per shop, taken from the application
+--                     settings; the interface language (locale) does not affect it
+--   * statuses      : varchar + CHECK, values match the StrEnum classes in backend/src/app/domain
+--   * translations  : a separate <entity>_translation table (PK = entity + locale)
+--   * FK            : Postgres does NOT create indexes on foreign keys itself - we create them explicitly
+--   * index names   : <table>_<column>_idx
 --
--- Источник правды для миграций - модели SQLAlchemy + Alembic. Этот файл - проект
--- схемы для ревью и обучения; его можно прогнать в psql на пустой БД.
+-- The source of truth for migrations is the SQLAlchemy models + Alembic. This file is a
+-- schema draft for review and learning; you can run it in psql on an empty database.
 -- =============================================================================
 
 
 -- =============================================================================
--- Справочники
+-- Reference data
 -- =============================================================================
 
--- Локали сайта (ru, en, fr). Должны совпадать с SUPPORTED_LOCALES в domain/locale.py
+-- Site locales (ru, en, fr). Must match SUPPORTED_LOCALES in domain/locale.py
 CREATE TABLE locale (
     code varchar(5) PRIMARY KEY
 );
 
--- Категории (дерево: "Торты" -> "Бенто-торты")
+-- Categories (a tree: "Cakes" -> "Bento cakes")
 CREATE TABLE category (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     parent_id  bigint REFERENCES category (id) ON DELETE RESTRICT,
-    slug       varchar(100) NOT NULL UNIQUE,   -- для URL: /catalog/cakes
+    slug       varchar(100) NOT NULL UNIQUE,   -- for URLs: /catalog/cakes
     sort_order integer      NOT NULL DEFAULT 0,
     is_active  boolean      NOT NULL DEFAULT true,
     CONSTRAINT category_not_own_parent CHECK (parent_id IS NULL OR parent_id <> id)
@@ -45,8 +45,8 @@ CREATE TABLE category_translation (
     PRIMARY KEY (category_id, locale)
 );
 
--- Аллергены (глютен, орехи, молоко, яйца ...). Фиксированный список: названия
--- переводятся на фронтенде по code, отдельной таблицы переводов нет.
+-- Allergens (gluten, nuts, milk, eggs ...). A fixed list: the names are translated on
+-- the frontend by code, there is no separate translations table.
 CREATE TABLE allergen (
     id   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     code varchar(50) NOT NULL UNIQUE
@@ -55,7 +55,7 @@ CREATE TABLE allergen (
 
 
 -- =============================================================================
--- Каталог
+-- Catalog
 -- =============================================================================
 
 CREATE TABLE product (
@@ -63,7 +63,7 @@ CREATE TABLE product (
     category_id bigint       NOT NULL REFERENCES category (id) ON DELETE RESTRICT,
     slug        varchar(150) NOT NULL UNIQUE,
     sort_order  integer      NOT NULL DEFAULT 0,
-    is_active   boolean      NOT NULL DEFAULT true,   -- "удаление" = is_active = false
+    is_active   boolean      NOT NULL DEFAULT true,   -- "deletion" = is_active = false
     created_at  timestamptz  NOT NULL DEFAULT now(),
     updated_at  timestamptz  NOT NULL DEFAULT now()
 );
@@ -77,18 +77,18 @@ CREATE TABLE product_translation (
     PRIMARY KEY (product_id, locale)
 );
 
--- Вариант товара (размер/набор). Цена живёт ТОЛЬКО здесь.
--- Простой товар = один вариант. Торт = несколько (1 кг, 2 кг ...).
--- Инвариант "у активного товара есть хотя бы один вариант" проверяет приложение.
+-- Product variant (a size or a set). The price lives ONLY here.
+-- A simple product = one variant. A cake = several (1 kg, 2 kg ...).
+-- The invariant "an active product has at least one variant" is checked by the application.
 CREATE TABLE product_variant (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     product_id bigint        NOT NULL REFERENCES product (id) ON DELETE CASCADE,
-    weight_g   integer       CHECK (weight_g > 0),   -- граммы
-    pieces     integer       CHECK (pieces > 0),     -- штук в наборе
+    weight_g   integer       CHECK (weight_g > 0),   -- grams
+    pieces     integer       CHECK (pieces > 0),     -- pieces in a set
     price      numeric(10,2) NOT NULL CHECK (price >= 0),
     sort_order integer       NOT NULL DEFAULT 0,
     is_active  boolean       NOT NULL DEFAULT true,
-    -- NULLS NOT DISTINCT (PG15+): два варианта (NULL, NULL) тоже считаются дублем
+    -- NULLS NOT DISTINCT (PG15+): two variants (NULL, NULL) also count as a duplicate
     UNIQUE NULLS NOT DISTINCT (product_id, weight_g, pieces)
 );
 CREATE INDEX product_variant_product_id_idx ON product_variant (product_id);
@@ -97,11 +97,11 @@ CREATE TABLE product_image (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     product_id bigint  NOT NULL REFERENCES product (id) ON DELETE CASCADE,
     path       text    NOT NULL,
-    sort_order integer NOT NULL DEFAULT 0     -- первое по порядку = главное фото
+    sort_order integer NOT NULL DEFAULT 0     -- the first in order = the main photo
 );
 CREATE INDEX product_image_product_id_idx ON product_image (product_id);
 
--- Связь многие-ко-многим: товар <-> аллерген
+-- Many-to-many link: product <-> allergen
 CREATE TABLE product_allergen (
     product_id  bigint NOT NULL REFERENCES product (id)  ON DELETE CASCADE,
     allergen_id bigint NOT NULL REFERENCES allergen (id) ON DELETE RESTRICT,
@@ -109,7 +109,7 @@ CREATE TABLE product_allergen (
 );
 CREATE INDEX product_allergen_allergen_id_idx ON product_allergen (allergen_id);
 
--- Портфолио: галерея выполненных работ
+-- Portfolio: a gallery of finished work
 CREATE TABLE portfolio_item (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     category_id  bigint REFERENCES category (id) ON DELETE SET NULL,
@@ -130,10 +130,10 @@ CREATE TABLE portfolio_item_translation (
 
 
 -- =============================================================================
--- Люди
+-- People
 -- =============================================================================
 
--- Клиент. Телефон - в формате E.164 (+996555123456, +33612345678); нормализует приложение.
+-- Customer. The phone is in E.164 format (+996555123456, +33612345678); the application normalises it.
 CREATE TABLE customer (
     id                bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name              varchar(100) NOT NULL,
@@ -149,14 +149,14 @@ CREATE TABLE customer (
     created_at        timestamptz  NOT NULL DEFAULT now(),
     updated_at        timestamptz  NOT NULL DEFAULT now()
 );
--- уникальный email без учёта регистра; NULL-ы друг другу не мешают
+-- unique email, case-insensitive; NULLs do not conflict with each other
 CREATE UNIQUE INDEX customer_email_lower_key ON customer (lower(email));
 
--- Сотрудники (вход в админку)
+-- Staff (admin panel login)
 CREATE TABLE staff_user (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     email         varchar(255) NOT NULL CHECK (email ~ '^[^@\s]+@[^@\s]+$'),
-    password_hash text         NOT NULL,           -- argon2/bcrypt, НИКОГДА не пароль
+    password_hash text         NOT NULL,           -- argon2/bcrypt, NEVER the password itself
     name          varchar(100) NOT NULL,
     role          varchar(20)  NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'baker')),
     is_active     boolean      NOT NULL DEFAULT true,
@@ -167,29 +167,29 @@ CREATE UNIQUE INDEX staff_user_email_lower_key ON staff_user (lower(email));
 
 
 -- =============================================================================
--- Заказы
+-- Orders
 -- =============================================================================
 
 CREATE TABLE orders (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    -- публичный идентификатор для ссылок "отследить заказ": id перебирать нельзя
+    -- public identifier for "track my order" links: an id could be guessed one by one
     public_id     uuid          NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     customer_id   bigint        NOT NULL REFERENCES customer (id) ON DELETE RESTRICT,
     status        varchar(20)   NOT NULL DEFAULT 'new'
                   CHECK (status IN ('new', 'confirmed', 'in_production', 'ready',
                                     'out_for_delivery', 'completed', 'cancelled')),
     delivery_type varchar(20)   NOT NULL CHECK (delivery_type IN ('pickup', 'delivery')),
-    -- снимок итога на момент оформления: сумма позиций + стоимость доставки
+    -- a snapshot of the total at checkout: items total + delivery cost
     total_amount  numeric(10,2) NOT NULL CHECK (total_amount >= 0),
     currency      char(3)       NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),  -- ISO 4217: KGS, EUR ...
-    -- к какому времени нужен заказ (самовывоз или приезд курьера)
+    -- the time the order is needed by (pickup or courier arrival)
     desired_at    timestamptz   NOT NULL,
     comment       text,
     created_at    timestamptz   NOT NULL DEFAULT now(),
     updated_at    timestamptz   NOT NULL DEFAULT now()
 );
 CREATE INDEX orders_customer_id_idx    ON orders (customer_id);
-CREATE INDEX orders_status_desired_idx ON orders (status, desired_at);  -- доска кондитера
+CREATE INDEX orders_status_desired_idx ON orders (status, desired_at);  -- the baker's board
 
 CREATE TABLE order_item (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -197,10 +197,10 @@ CREATE TABLE order_item (
     variant_id     bigint        NOT NULL REFERENCES product_variant (id) ON DELETE RESTRICT,
     quantity       integer       NOT NULL CHECK (quantity > 0),
     price_at_order numeric(10,2) NOT NULL CHECK (price_at_order >= 0),
-    -- снимки названий: товар могут переименовать, а в старом заказе должно остаться как было
+    -- name snapshots: a product can be renamed, but an old order must stay as it was
     product_name   varchar(150)  NOT NULL,
-    variant_label  varchar(100),                 -- "1 кг", "набор 6 шт"
-    comment        text,                         -- надпись на торте, пожелания
+    variant_label  varchar(100),                 -- "1 kg", "set of 6"
+    comment        text,                         -- the inscription on the cake, wishes
     UNIQUE (order_id, variant_id)
 );
 CREATE INDEX order_item_variant_id_idx ON order_item (variant_id);
@@ -211,7 +211,7 @@ CREATE TABLE order_status_history (
     status     varchar(20) NOT NULL
                CHECK (status IN ('new', 'confirmed', 'in_production', 'ready',
                                  'out_for_delivery', 'completed', 'cancelled')),
-    changed_by bigint      REFERENCES staff_user (id) ON DELETE SET NULL,  -- NULL = система/клиент
+    changed_by bigint      REFERENCES staff_user (id) ON DELETE SET NULL,  -- NULL = the system or the customer
     comment    text,
     changed_at timestamptz NOT NULL DEFAULT now()
 );
@@ -219,10 +219,10 @@ CREATE INDEX order_status_history_order_idx ON order_status_history (order_id, c
 
 
 -- =============================================================================
--- Оплата и доставка
+-- Payment and delivery
 -- =============================================================================
 
--- Платежей у заказа может быть несколько (предоплата + остаток, возврат)
+-- An order can have several payments (a deposit + the rest, a refund)
 CREATE TABLE payment (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     order_id    bigint        NOT NULL REFERENCES orders (id) ON DELETE RESTRICT,
@@ -230,17 +230,17 @@ CREATE TABLE payment (
     method      varchar(20)   NOT NULL CHECK (method IN ('cash', 'card', 'transfer', 'qr')),
     status      varchar(20)   NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'paid', 'failed', 'refunded')),
-    external_id varchar(100),                    -- id транзакции у платёжного провайдера
+    external_id varchar(100),                    -- the transaction id at the payment provider
     paid_at     timestamptz,
     created_at  timestamptz   NOT NULL DEFAULT now(),
     CONSTRAINT payment_paid_has_date CHECK (status <> 'paid' OR paid_at IS NOT NULL)
 );
 CREATE INDEX payment_order_id_idx ON payment (order_id);
--- защита от двойной обработки одного и того же вебхука
+-- protection against processing the same webhook twice
 CREATE UNIQUE INDEX payment_method_external_id_key
     ON payment (method, external_id) WHERE external_id IS NOT NULL;
 
--- Данные доставки: строка есть только у заказов с delivery_type = 'delivery'
+-- Delivery data: a row exists only for orders with delivery_type = 'delivery'
 CREATE TABLE delivery (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     order_id  bigint        NOT NULL UNIQUE REFERENCES orders (id) ON DELETE CASCADE,
@@ -248,12 +248,12 @@ CREATE TABLE delivery (
     recipient varchar(100)  NOT NULL,
     phone     varchar(16)   NOT NULL CHECK (phone ~ '^\+[1-9][0-9]{7,14}$'),
     cost      numeric(10,2) NOT NULL DEFAULT 0 CHECK (cost >= 0),
-    comment   text                                  -- подъезд, этаж, домофон
+    comment   text                                  -- entrance, floor, intercom code
 );
 
 
 -- =============================================================================
--- Лиды (заявки на индивидуальный заказ)
+-- Leads (custom order requests)
 -- =============================================================================
 
 CREATE TABLE lead (
@@ -266,7 +266,7 @@ CREATE TABLE lead (
     phone              varchar(16)   NOT NULL CHECK (phone ~ '^\+[1-9][0-9]{7,14}$'),
     email              varchar(255)  CHECK (email ~ '^[^@\s]+@[^@\s]+$'),
     comment            text,
-    -- поля индивидуального заказа
+    -- custom order fields
     desired_date       date,
     servings           integer       CHECK (servings > 0),
     budget             numeric(10,2) CHECK (budget >= 0),
@@ -280,7 +280,7 @@ CREATE INDEX lead_customer_id_idx        ON lead (customer_id);
 CREATE INDEX lead_converted_order_id_idx ON lead (converted_order_id);
 CREATE INDEX lead_status_created_idx     ON lead (status, created_at);
 
--- Референсы-картинки, которые клиент прикрепил к заявке
+-- Reference pictures the customer attached to a request
 CREATE TABLE lead_attachment (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lead_id       bigint      NOT NULL REFERENCES lead (id) ON DELETE CASCADE,
@@ -292,11 +292,11 @@ CREATE INDEX lead_attachment_lead_id_idx ON lead_attachment (lead_id);
 
 
 -- =============================================================================
--- Отзывы
+-- Reviews
 -- =============================================================================
 
--- Отзыв на магазин в целом (product_id IS NULL) или на конкретный товар.
--- Публикуется только после модерации.
+-- A review of the shop as a whole (product_id IS NULL) or of a specific product.
+-- Published only after moderation.
 CREATE TABLE review (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     customer_id  bigint       REFERENCES customer (id) ON DELETE SET NULL,
@@ -314,7 +314,7 @@ CREATE INDEX review_order_id_idx          ON review (order_id);
 
 
 -- =============================================================================
--- Начальные данные (в проекте поедут в Alembic-миграцию)
+-- Initial data (in the project it moves into an Alembic migration)
 -- =============================================================================
 
 INSERT INTO locale (code) VALUES ('ru'), ('en'), ('fr');

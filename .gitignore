@@ -19,6 +19,15 @@ coverage.xml
 # node
 node_modules/
 
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+# archives and OS files
+*.zip
+.DS_Store
+
 # editors
 .vscode/
 
