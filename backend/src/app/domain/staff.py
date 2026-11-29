@@ -18,3 +18,10 @@ class StaffUser:
     is_active: bool
     created_at: datetime
     last_login_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class NewStaffUser:
+    email: str
+    password: str
+    name: str
