@@ -33,13 +33,22 @@ def test_full_settings_still_require_shop_currency(monkeypatch: pytest.MonkeyPat
         Settings(_env_file=None)  # type: ignore[call-arg]
 
 
+def test_empty_jwt_secret_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
+    monkeypatch.setenv("SHOP_CURRENCY", "RUB")
+    monkeypatch.setenv("JWT_SECRET", "")
+
+    with pytest.raises(ValueError, match="jwt_secret"):
+        Settings(_env_file=None)  # type: ignore[call-arg]
+
+
 def test_empty_variables_are_treated_as_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     # compose передаёт пустые строки для необязательных переменных: `FOO: ${FOO:-}`
     monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
     monkeypatch.setenv("SHOP_CURRENCY", "RUB")
     monkeypatch.setenv("PHONE_DEFAULT_COUNTRY_CODE", "")
     monkeypatch.setenv("SMTP_USER", "")
-    monkeypatch.setenv("JWT_SECRET", "")
+    monkeypatch.setenv("JWT_SECRET", "x" * 32)
 
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
 

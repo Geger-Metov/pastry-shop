@@ -34,8 +34,8 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-# asyncpg-соединения привязаны к event loop: один loop на всю сессию тестов,
-# иначе фикстура engine (scope=session) и тесты окажутся в разных loop
+# asyncpg connections are bound to an event loop: one loop for the whole test session,
+# otherwise the engine fixture (scope=session) and the tests end up in different loops
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
@@ -61,47 +61,49 @@ select = [
     "PERF",
     "TC",
 ]
-# RUF001-003: в комментариях и строках осознанно кириллица
-# PT011: pytest.raises(ValueError) без match - привычка проекта, tests/ проверяют типы ошибок
+# RUF001-003: Cyrillic in comments and strings is intentional (some texts are Russian)
+# PT011: pytest.raises(ValueError) without match is a habit of this project: tests check the error types
 ignore = ["RUF001", "RUF002", "RUF003", "PT011"]
 
-# Чтобы автоматически созданные миграции больше не вызывали ошибки
+# So that automatically generated migrations no longer cause errors
 [tool.ruff.lint.per-file-ignores]
 "migrations/versions/*" = ["E501"]
 
 [tool.mypy]
 python_version = "3.15"
 
-# Включаем строгий режим (рекомендуется для новых проектов)
+# Strict mode (recommended for new projects)
 strict = true
 
-# Игнорировать ошибки в сторонних библиотеках, у которых нет типов
+# Ignore errors in third-party libraries that have no type information
 ignore_missing_imports = true
 
-# Не проверять типы в тестах, если это не нужно
+# Tests may have functions without type annotations
 [[tool.mypy.overrides]]
 module = "tests.*"
 disallow_untyped_defs = false
 
 [tool.coverage.run]
-# Измеряем только код приложения (миграции лежат вне src, тесты не считаем)
+# Measure only the application code (migrations are outside src, tests are not counted)
 source = ["src/app"]
-# Ветки: строка с if может выполниться, а одна из его сторон ни разу
+# Branches: an `if` line can run while one of its sides never does
 branch = true
 omit = ["src/app/scripts/*"]
+# SQLAlchemy async runs on greenlets: without this, lines after an `await` are not counted
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 show_missing = true
-# в таблице только файлы, где есть что улучшать
+# the table lists only files that have something to improve
 skip_covered = true
-# Строки, которые не нужно покрывать тестами
+# Lines that do not need to be covered by tests
 exclude_also = [
     "if TYPE_CHECKING:",
     "raise NotImplementedError",
     "if __name__ == .__main__.:",
 ]
-# Порог включим после первого отчёта: поставьте число чуть ниже текущего покрытия
-# и повышайте со временем, например:
+# We will turn the threshold on after the first report: set a number a little below the
+# current coverage and raise it over time, for example:
 # fail_under = 85
 
 [tool.coverage.html]
