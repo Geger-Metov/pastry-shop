@@ -69,9 +69,9 @@ def _to_localized(
     images: Sequence[ProductImage],
     allergens: Sequence[Allergen],
 ) -> LocalizedProduct:
-    # перевод на запрошенный язык важнее; иначе язык по умолчанию
+    # the requested locale takes precedence; otherwise fall back to the default locale
     translation = requested or fallback
-    if translation is None:  # SQL это уже отфильтровал; защита от будущих правок запроса
+    if translation is None:  # already filtered in SQL; guards against future query changes
         raise LookupError(f"Product {product.id} has no usable translation")
     return LocalizedProduct(
         product=_to_product(product),
@@ -87,10 +87,10 @@ def _to_localized(
 def _visible_products_select(
     locale: Locale,
 ) -> Select[ProductModel, ProductTranslationModel, ProductTranslationModel]:
-    """Товары витрины + перевод на нужный язык + перевод на язык по умолчанию (оба LEFT JOIN).
+    """Storefront products + requested-locale and default-locale translations (both LEFT JOIN).
 
-    Видимый товар: активный, в активной категории, с переводом и хотя бы одним активным
-    вариантом (без варианта нет цены).
+    A visible product is active, in an active category, has a translation and at least one active
+    variant (no variant means no price).
     """
     requested = aliased(ProductTranslationModel)
     fallback = aliased(ProductTranslationModel)
@@ -123,12 +123,12 @@ def _visible_products_select(
 
 
 class SqlProductRepository:
-    """Реализация ProductRepository (domain/repository/product.py) на SQLAlchemy.
+    """SQLAlchemy implementation of ProductRepository (domain/repository/product.py).
 
-    Сессию получает снаружи и НЕ коммитит. Загрузка - 4 запроса независимо от числа товаров:
-    основной (товары + переводы) и по одному на варианты, картинки и аллергены
-    (`WHERE product_id IN (...)`). JOIN всех связей в один запрос размножил бы строки
-    (3 варианта x 4 картинки x 2 аллергена = 24 строки на товар).
+    Takes the session from outside and does NOT commit. Always 4 queries, whatever the count:
+    the main one (products + translations) and one each for variants, images and allergens
+    (`WHERE product_id IN (...)`). Joining all relations in one query would multiply rows
+    (3 variants x 4 images x 2 allergens = 24 rows per product).
     """
 
     def __init__(self, session: AsyncSession) -> None:

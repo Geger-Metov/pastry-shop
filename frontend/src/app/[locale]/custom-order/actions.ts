@@ -12,7 +12,7 @@ import {
   type LeadFormState,
 } from "@/lib/lead-form";
 
-// Берём только свои поля: в FormData есть ещё служебные поля React ($ACTION_...)
+// Take only our own fields: FormData also contains internal React fields ($ACTION_...)
 function readValues(formData: FormData): Partial<Record<FieldName, string>> {
   const values: Partial<Record<FieldName, string>> = {};
   for (const name of FIELD_NAMES) {
@@ -26,8 +26,8 @@ export async function createLead(
   _prev: LeadFormState,
   formData: FormData,
 ): Promise<LeadFormState> {
-  // Язык приходит из скрытого поля формы: в Server Action нет параметра
-  // адреса [locale], по которому его можно определить самому.
+  // The locale comes from a hidden form field: a Server Action has no [locale]
+  // route param to derive it from.
   const rawLocale = formData.get("locale");
   const locale = hasLocale(routing.locales, rawLocale)
     ? rawLocale
@@ -39,12 +39,12 @@ export async function createLead(
   const body = {
     name: values.name ?? "",
     phone: values.phone ?? "",
-    // пустая строка = «не заполнено»: не отправляем поле вовсе
+    // empty string = "not filled in": do not send the field at all
     email: values.email || undefined,
     desired_date: values.desired_date || undefined,
     servings:
       values.servings && Number.isFinite(servings) ? servings : undefined,
-    budget: values.budget || undefined, // строкой: так не теряется точность
+    budget: values.budget || undefined, // as a string to keep precision
     decor: values.decor || undefined,
     comment: values.comment || undefined,
     design_description: values.design_description || undefined,
@@ -68,16 +68,16 @@ export async function createLead(
         (code: ErrorCode, params) => t(`errors.${code}`, params),
       );
       const result = failed(fieldErrors);
-      // были ошибки не по полям (или ни одной понятной): добавим общее сообщение
+      // there were non-field errors (or none we recognize): add a general message
       if (hasUnmapped && result.status === "error") {
         result.message = t("errors.general");
       }
       return result;
     }
 
-    return failed(); // 500, 429 и прочее
+    return failed(); // 500, 429, etc.
   } catch (cause) {
-    // бэкенд недоступен
+    // backend is unreachable
     console.error("createLead: request failed", cause);
     return failed();
   }

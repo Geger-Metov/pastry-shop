@@ -1,5 +1,5 @@
-// Имена полей совпадают с LeadIn из API: по ним ошибки сервера (`loc`)
-// привязываются к нужному полю формы.
+// Field names match LeadIn from the API: server errors (`loc`) are mapped
+// to the right form field by them.
 export const FIELD_NAMES = [
   "name",
   "phone",
@@ -20,8 +20,8 @@ export function isFieldName(value: unknown): value is FieldName {
 
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
-// Результат действия. Ввод пользователя возвращаем в `values`,
-// иначе React очистит форму после отправки.
+// Action result. User input is returned in `values`,
+// otherwise React clears the form after submit.
 export type LeadFormState =
   | { status: "idle" }
   | { status: "success" }

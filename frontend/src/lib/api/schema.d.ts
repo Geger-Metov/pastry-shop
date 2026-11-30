@@ -137,7 +137,7 @@ export interface components {
     };
     /**
      * LeadIn
-     * @description Форма заявки. Статус, id и даты клиент не передаёт: их задаёт сервер.
+     * @description Lead form. The client does not send status, id or dates: the server sets them.
      */
     LeadIn: {
       /** Name */
@@ -224,7 +224,7 @@ export interface operations {
   list_categories_categories_get: {
     parameters: {
       query?: {
-        /** @description Язык ответа: ru, en или fr */
+        /** @description Response language: ru, en or fr */
         locale?: string | null;
       };
       header?: never;
@@ -256,9 +256,9 @@ export interface operations {
   list_products_products_get: {
     parameters: {
       query?: {
-        /** @description slug категории */
+        /** @description Category slug */
         category?: string | null;
-        /** @description Язык ответа: ru, en или fr */
+        /** @description Response language: ru, en or fr */
         locale?: string | null;
       };
       header?: never;
@@ -290,7 +290,7 @@ export interface operations {
   get_product_products__slug__get: {
     parameters: {
       query?: {
-        /** @description Язык ответа: ru, en или fr */
+        /** @description Response language: ru, en or fr */
         locale?: string | null;
       };
       header?: never;

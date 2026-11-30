@@ -22,10 +22,10 @@ class CategoryTranslation:
 
 @dataclass(frozen=True, slots=True)
 class LocalizedCategory:
-    """Категория с названием на одном языке: read model для API витрины.
+    """Category with its name in one locale: read model for the storefront API.
 
-    `locale` - язык, на котором РЕАЛЬНО вернулись name и description. Он может отличаться
-    от запрошенного: если перевода на нужный язык нет, берётся язык по умолчанию.
+    `locale` is the locale name and description were ACTUALLY returned in. It may differ
+    from the requested one: if there is no translation, the default locale is used.
     """
 
     category: Category

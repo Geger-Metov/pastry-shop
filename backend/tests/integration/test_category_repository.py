@@ -6,7 +6,7 @@ from tests.integration.factories import add_category
 
 
 def make_repository(session: AsyncSession) -> CategoryRepository:
-    # аннотация проверяет (mypy), что реализация соответствует контракту
+    # the annotation lets mypy check that the implementation matches the contract
     return SqlCategoryRepository(session)
 
 
@@ -20,16 +20,16 @@ async def test_returns_name_in_requested_locale(session: AsyncSession) -> None:
 
 
 async def test_falls_back_to_default_locale(session: AsyncSession) -> None:
-    await add_category(session, "cakes", {"ru": "Торты"})  # нет en
+    await add_category(session, "cakes", {"ru": "Торты"})  # no en
 
     (item,) = await make_repository(session).list_active("en")
 
     assert item.name == "Торты"
-    assert item.locale == "ru"  # реальный язык ответа, а не запрошенный
+    assert item.locale == "ru"  # actual response locale, not the requested one
 
 
 async def test_skips_category_without_usable_translation(session: AsyncSession) -> None:
-    await add_category(session, "only-english", {"en": "Only English"})  # нет ru (по умолчанию)
+    await add_category(session, "only-english", {"en": "Only English"})  # no ru (the default)
 
     assert await make_repository(session).list_active("fr") == []
 

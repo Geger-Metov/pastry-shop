@@ -9,7 +9,7 @@ import { cn } from "cn";
 
 import "../globals.css";
 
-// cyrillic обязателен: язык по умолчанию - ru, без этого русский текст рисуется системным шрифтом
+// cyrillic is required: the default locale is ru, without it Russian text falls back to the system font
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
   variable: "--font-sans",
@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Какие языки собирать заранее (без этого с cacheComponents Next не знает значения [locale])
+// Which locales to prebuild (with cacheComponents, Next does not know the [locale] values otherwise)
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }

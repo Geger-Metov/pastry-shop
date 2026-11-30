@@ -11,15 +11,15 @@ from app.infrastructure.database.session import create_engine, create_sessionmak
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """Фабрика приложения. Запуск: `uvicorn app.main:create_app --factory`.
+    """Application factory. Run with: `uvicorn app.main:create_app --factory`.
 
-    Настройки можно передать явно (тесты), иначе читаются из окружения.
+    Settings can be passed explicitly (tests); otherwise they are read from the environment.
     """
     settings = settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-        # engine принадлежит приложению и строится из ЕГО настроек, а не из глобальных
+        # the engine belongs to the app and is built from ITS settings, not global ones
         engine = create_engine(settings.database_url)
         app.state.sessionmaker = create_sessionmaker(engine)
         yield

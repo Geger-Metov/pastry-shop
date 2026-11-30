@@ -5,23 +5,23 @@ from app.domain.product import LocalizedProduct
 
 
 class ProductRepository(Protocol):
-    """Контракт доступа к товарам витрины. Реализация - в infrastructure/persistence/repositories.
+    """Storefront product access contract. Implemented in infrastructure/persistence/repositories.
 
-    Витрина видит только активные товары в активной категории, у которых есть перевод
-    (на запрошенный язык или на язык по умолчанию) и хотя бы один активный вариант (без него
-    нет цены). Варианты, картинки и аллергены уже загружены в результат.
+    The storefront sees only active products in an active category that have a translation
+    (in the requested or the default locale) and at least one active variant (without it
+    there is no price). Variants, images and allergens are already loaded in the result.
     """
 
     async def list_active(self, locale: Locale) -> list[LocalizedProduct]:
-        """Все товары витрины по sort_order, затем id."""
+        """All storefront products ordered by sort_order, then id."""
         ...
 
     async def list_active_by_category(
         self, category_slug: str, locale: Locale
     ) -> list[LocalizedProduct]:
-        """Товары одной категории. Неизвестная или неактивная категория - пустой список."""
+        """Products of one category. Unknown or inactive category returns an empty list."""
         ...
 
     async def get_active_by_slug(self, slug: str, locale: Locale) -> LocalizedProduct | None:
-        """Один товар или None, если такого нет (или он не виден на витрине)."""
+        """A single product, or None if it does not exist (or is not visible on the storefront)."""
         ...

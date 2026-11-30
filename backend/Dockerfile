@@ -1,6 +1,6 @@
 FROM python:3.15-slim-bookworm
 
-# Копируем бинарник uv из официального distroless-образа Astral
+# Copy the uv binary from Astral's official distroless image
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \

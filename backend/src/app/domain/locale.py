@@ -7,7 +7,7 @@ DEFAULT_LOCALE: Final[Locale] = "ru"
 
 
 def parse_locale(value: str) -> Locale:
-    """Строка из БД или запроса -> Locale. ValueError, если язык не поддерживается."""
+    """String from the database or request -> Locale. ValueError if the locale is not supported."""
 
     for locale in SUPPORTED_LOCALES:
         if locale == value:

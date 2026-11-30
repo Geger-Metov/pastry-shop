@@ -19,7 +19,7 @@ async def test_create_lead_returns_201_with_only_the_id(
 
     assert response.status_code == 201
     body = response.json()
-    assert set(body) == {"id"}  # персональные данные в ответ не возвращаем
+    assert set(body) == {"id"}  # personal data is not returned in the response
     row = (await session.execute(select(LeadModel))).scalar_one()
     assert row.id == body["id"]
     assert row.status == "new"
@@ -44,7 +44,7 @@ async def test_create_lead_with_all_fields(
 
     assert response.status_code == 201
     row = (await session.execute(select(LeadModel))).scalar_one()
-    assert row.email == "anna@example.com"  # пробелы по краям убраны
+    assert row.email == "anna@example.com"  # surrounding whitespace stripped
     assert row.servings == 12
     assert str(row.budget) == "7500.50"
 
@@ -56,7 +56,7 @@ async def test_national_phone_is_normalized_with_default_country_code(
 
     assert response.status_code == 201
     row = (await session.execute(select(LeadModel))).scalar_one()
-    assert row.phone == "+996555123456"  # в тестовых настройках код страны 996
+    assert row.phone == "+996555123456"  # test settings use country code 996
 
 
 async def test_blank_optional_strings_are_saved_as_null(
@@ -73,11 +73,11 @@ async def test_blank_optional_strings_are_saved_as_null(
 @pytest.mark.parametrize(
     ("payload", "field"),
     [
-        ({"phone": "+996555123456"}, "name"),  # нет имени
-        ({"name": "   ", "phone": "+996555123456"}, "name"),  # одни пробелы
-        ({"name": "А", "phone": "+996555123456"}, "name"),  # слишком короткое
+        ({"phone": "+996555123456"}, "name"),  # missing name
+        ({"name": "   ", "phone": "+996555123456"}, "name"),  # whitespace only
+        ({"name": "А", "phone": "+996555123456"}, "name"),  # too short
         ({"name": "А" * 101, "phone": "+996555123456"}, "name"),
-        ({"name": "Анна"}, "phone"),  # нет телефона
+        ({"name": "Анна"}, "phone"),  # missing phone
         ({"name": "Анна", "phone": "abc"}, "phone"),
         ({"name": "Анна", "phone": "+996555123456", "email": "no-at-sign"}, "email"),
         ({"name": "Анна", "phone": "+996555123456", "servings": 0}, "servings"),

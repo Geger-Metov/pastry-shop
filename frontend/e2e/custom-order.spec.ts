@@ -3,11 +3,11 @@ import { expect, test } from "@playwright/test";
 import en from "../messages/en.json";
 import ru from "../messages/ru.json";
 
-// Тексты берём из файлов переводов: если поменять формулировку в messages,
-// тесты не сломаются. Сами переводы эти тесты не проверяют.
+// Texts come from the translation files: if wording in messages changes,
+// the tests do not break. These tests do not check the translations themselves.
 const t = ru.customOrder;
 
-// Подставляет числа в {min} / {max} так же, как это делает next-intl на сервере
+// Substitutes numbers into {min} / {max} the same way next-intl does on the server
 function withParams(message: string, params: Record<string, number>) {
   return message.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key]));
 }
@@ -31,14 +31,14 @@ test.describe("custom order form (ru)", () => {
   }) => {
     await page.getByRole("button", { name: t.submit }).click();
 
-    // две ошибки: у имени и у телефона (остальные поля необязательные)
+    // two errors: name and phone (the other fields are optional)
     await expect(page.getByText(t.errors.required)).toHaveCount(2);
     await expect(page.getByLabel(t.fields.name.label)).toHaveAttribute(
       "aria-invalid",
       "true",
     );
     await expect(page.getByLabel(t.fields.name.label)).toBeFocused();
-    // мы всё ещё на форме, подтверждения нет
+    // still on the form, no confirmation
     await expect(page.getByText(t.successTitle)).toBeHidden();
   });
 
@@ -46,7 +46,7 @@ test.describe("custom order form (ru)", () => {
     page,
   }) => {
     await page.getByLabel(t.fields.name.label).fill("Айдана");
-    await page.getByLabel(t.fields.phone.label).fill("123"); // слишком короткий
+    await page.getByLabel(t.fields.phone.label).fill("123"); // too short
     await page
       .getByLabel(t.fields.comment.label)
       .fill("Без орехов, пожалуйста");
@@ -55,26 +55,26 @@ test.describe("custom order form (ru)", () => {
     await expect(
       page.getByText(withParams(t.errors.tooShort, { min: 5 })),
     ).toBeVisible();
-    // ввод не потерялся
+    // input was not lost
     await expect(page.getByLabel(t.fields.name.label)).toHaveValue("Айдана");
     await expect(page.getByLabel(t.fields.phone.label)).toHaveValue("123");
     await expect(page.getByLabel(t.fields.comment.label)).toHaveValue(
       "Без орехов, пожалуйста",
     );
-    // и фокус на неверном поле
+    // and focus is on the invalid field
     await expect(page.getByLabel(t.fields.phone.label)).toBeFocused();
   });
 
   test("rejects a phone number with letters", async ({ page }) => {
     await page.getByLabel(t.fields.name.label).fill("Айдана");
-    await page.getByLabel(t.fields.phone.label).fill("abcdefg"); // 7 символов: длина верна, формат нет
+    await page.getByLabel(t.fields.phone.label).fill("abcdefg"); // 7 chars: valid length, bad format
     await page.getByRole("button", { name: t.submit }).click();
 
     await expect(page.getByText(t.errors.invalidPhone)).toBeVisible();
   });
 
-  // Отдельный тест: ошибки формата полей (pydantic) приходят раньше проверок
-  // сценария (телефон, дата), поэтому вместе они в одном ответе не появятся.
+  // Separate test: field format errors (pydantic) come before use case
+  // checks (phone, date), so they never appear together in one response.
   test("rejects an email without @", async ({ page }) => {
     await page.getByLabel(t.fields.name.label).fill("Айдана");
     await page.getByLabel(t.fields.phone.label).fill("+996 555 123 456");
@@ -104,7 +104,7 @@ test.describe("custom order form (ru)", () => {
     const confirmation = page.getByRole("status");
     await expect(confirmation).toContainText(t.successTitle);
     await expect(confirmation).toContainText(t.successText);
-    // форма заменена подтверждением
+    // the form is replaced by a confirmation
     await expect(page.getByRole("button", { name: t.submit })).toBeHidden();
   });
 });

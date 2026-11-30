@@ -3,9 +3,9 @@ services:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:?задайте POSTGRES_DB в .env}
-      POSTGRES_USER: ${POSTGRES_USER:?задайте POSTGRES_USER в .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -14,9 +14,9 @@ services:
       timeout: 3s
       retries: 10
     ports:
-      - "127.0.0.1:5432:5432" # только для локальных инструментов (DBeaver и т. п.)
+      - "127.0.0.1:5432:5432" # for local tools only (DBeaver, etc.)
 
-  # Одноразовый контейнер: применяет миграции и завершается
+  # One-off container: applies migrations and exits
   migrate:
     build: ./backend
     command: alembic upgrade head
@@ -33,12 +33,12 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
-      SHOP_CURRENCY: ${SHOP_CURRENCY:?задайте SHOP_CURRENCY в .env}
+      SHOP_CURRENCY: ${SHOP_CURRENCY:?set SHOP_CURRENCY in .env}
       PHONE_DEFAULT_COUNTRY_CODE: ${PHONE_DEFAULT_COUNTRY_CODE:-}
-      JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       SESSION_TTL_MINUTES: ${SESSION_TTL_MINUTES:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
-      # Необязательно: без них заявки только сохраняются в БД
+      # Optional: without them leads are only saved to the database
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
@@ -51,7 +51,7 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      # в slim-образе нет curl, поэтому проверяем средствами Python
+      # the slim image has no curl, so check with Python
       test:
         - CMD
         - python

@@ -2,11 +2,11 @@ from typing import Protocol
 
 
 class UnitOfWork(Protocol):
-    """Граница транзакции. Репозитории не коммитят: когда действие завершено, это решает
-    сценарий (use case) и вызывает commit() ровно один раз.
+    """Transaction boundary. Repositories do not commit: the use case decides when the action
+    is complete and calls commit() exactly once.
 
-    Явного rollback нет: если до commit() случилась ошибка, сессия закрывается без коммита,
-    и всё несохранённое откатывается само.
+    There is no explicit rollback: if an error occurs before commit(), the session closes without
+    committing and everything unsaved is rolled back automatically.
     """
 
     async def commit(self) -> None: ...

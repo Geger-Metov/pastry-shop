@@ -4,7 +4,7 @@ from datetime import datetime
 
 @dataclass(frozen=True, slots=True)
 class Review:
-    """Отзыв на магазин (product_id is None) или на товар. Показывается после модерации."""
+    """A review of the shop (product_id is None) or of a product. Shown after moderation."""
 
     id: int
     customer_id: int | None
@@ -18,4 +18,4 @@ class Review:
 
     def __post_init__(self) -> None:
         if not 1 <= self.rating <= 5:
-            raise ValueError("rating должен быть от 1 до 5")
+            raise ValueError("rating must be between 1 and 5")

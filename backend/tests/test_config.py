@@ -18,7 +18,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_database_settings_need_only_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    # так видит окружение контейнер migrate: валюты там нет
+    # this is the environment the migrate container sees: no currency there
     monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
 
     settings = DatabaseSettings(_env_file=None)  # type: ignore[call-arg]
@@ -43,7 +43,7 @@ def test_empty_jwt_secret_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_empty_variables_are_treated_as_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    # compose передаёт пустые строки для необязательных переменных: `FOO: ${FOO:-}`
+    # compose passes empty strings for optional variables: `FOO: ${FOO:-}`
     monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
     monkeypatch.setenv("SHOP_CURRENCY", "RUB")
     monkeypatch.setenv("PHONE_DEFAULT_COUNTRY_CODE", "")

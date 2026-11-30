@@ -9,7 +9,7 @@ from app.infrastructure.database.types import email_check, enum_check, phone_che
 
 
 class LeadModel(Base):
-    """Заявка на индивидуальный заказ. После согласования превращается в заказ."""
+    """A custom order request. Becomes an order once agreed."""
 
     __tablename__ = "lead"
 
@@ -36,7 +36,7 @@ class LeadModel(Base):
     phone: Mapped[str] = mapped_column(String(16), index=True)
     email: Mapped[str | None] = mapped_column(String(255))
     comment: Mapped[str | None] = mapped_column(Text)
-    # поля индивидуального заказа
+    # custom order fields
     desired_date: Mapped[date | None] = mapped_column(Date)
     servings: Mapped[int | None]
     budget: Mapped[Amount | None]
@@ -47,7 +47,7 @@ class LeadModel(Base):
 
 
 class LeadAttachmentModel(Base):
-    """Референсы-картинки, которые клиент прикрепил к заявке."""
+    """Reference images the customer attached to the lead."""
 
     __tablename__ = "lead_attachment"
 

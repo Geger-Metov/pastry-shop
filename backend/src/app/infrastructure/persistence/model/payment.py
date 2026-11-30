@@ -9,7 +9,7 @@ from app.infrastructure.database.types import enum_check, str_enum
 
 
 class PaymentModel(Base):
-    """Платежей у заказа может быть несколько (предоплата + остаток, возврат)."""
+    """An order can have several payments (deposit + balance, refund)."""
 
     __tablename__ = "payment"
 
@@ -18,7 +18,7 @@ class PaymentModel(Base):
         enum_check("status", PaymentStatus),
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint("status <> 'paid' OR paid_at IS NOT NULL", name="paid_has_date"),
-        # защита от двойной обработки одного и того же вебхука
+        # guard against processing the same webhook twice
         Index(
             "uq_payment_method_external_id",
             "method",
@@ -37,6 +37,6 @@ class PaymentModel(Base):
     status: Mapped[PaymentStatus] = mapped_column(
         str_enum(PaymentStatus), server_default=PaymentStatus.PENDING.value
     )
-    external_id: Mapped[str | None] = mapped_column(String(100))  # id у платёжного провайдера
+    external_id: Mapped[str | None] = mapped_column(String(100))  # id at the payment provider
     paid_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]

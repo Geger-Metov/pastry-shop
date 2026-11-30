@@ -1,4 +1,4 @@
-"""Помощники для интеграционных тестов: создают строки в БД через сессию теста."""
+"""Integration test helpers: create database rows through the test session."""
 
 from decimal import Decimal
 
@@ -29,7 +29,7 @@ async def add_category(
         slug=slug, sort_order=sort_order, is_active=is_active, parent_id=parent_id
     )
     session.add(category)
-    await session.flush()  # получаем id
+    await session.flush()  # get the id
     session.add_all(
         CategoryTranslationModel(
             category_id=category.id, locale=locale, name=name, description=f"{name} (description)"
@@ -50,7 +50,7 @@ async def add_product(
     is_active: bool = True,
     with_variant: bool = True,
 ) -> ProductModel:
-    """Товар с переводами и (по умолчанию) одним активным вариантом за 100.00."""
+    """Product with translations and (by default) one active variant priced 100.00."""
     product = ProductModel(
         category_id=category.id, slug=slug, sort_order=sort_order, is_active=is_active
     )

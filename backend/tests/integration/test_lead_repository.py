@@ -18,7 +18,7 @@ async def test_add_returns_saved_lead_with_database_values(session: AsyncSession
     lead = await make_repository(session).add(NewLead(name="Анна", phone="+996555123456"))
 
     assert lead.id > 0
-    assert lead.status is LeadStatus.NEW  # значение по умолчанию задала БД
+    assert lead.status is LeadStatus.NEW  # default value set by the database
     assert lead.customer_id is None
     assert lead.converted_order_id is None
     assert lead.created_at is not None

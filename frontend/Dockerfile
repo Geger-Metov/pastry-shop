@@ -22,7 +22,7 @@ ENV NODE_ENV=production \
 
 RUN addgroup -S app && adduser -S app -G app
 
-# output: "standalone" в next.config.ts кладёт в .next/standalone только нужное для запуска
+# output: "standalone" in next.config.ts puts only what is needed to run into .next/standalone
 COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static

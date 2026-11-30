@@ -5,12 +5,12 @@ from app.domain.locale import Locale
 
 
 class CategoryRepository(Protocol):
-    """Контракт доступа к категориям. Реализация - в infrastructure/persistence/repositories."""
+    """Contract for accessing categories. Implemented in infrastructure/persistence/repositories."""
 
     async def list_active(self, locale: Locale) -> list[LocalizedCategory]:
-        """Активные категории по sort_order. Без перевода (даже на язык по умолчанию) - пропуск."""
+        """Active categories by sort_order, skipping any without a translation (even default)."""
         ...
 
     async def get_active_by_slug(self, slug: str, locale: Locale) -> LocalizedCategory | None:
-        """Одна активная категория или None, если такой нет (или она неактивна)."""
+        """A single active category, or None if it does not exist (or is inactive)."""
         ...

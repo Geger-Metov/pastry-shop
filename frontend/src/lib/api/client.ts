@@ -12,7 +12,7 @@ function createApi() {
 
 let client: ReturnType<typeof createApi> | undefined;
 
-// Клиент создаётся при первом вызове, а не при импорте файла
+// The client is created on first call, not on module import
 export function getApi() {
   client ??= createApi();
   return client;

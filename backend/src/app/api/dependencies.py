@@ -1,4 +1,4 @@
-"""Зависимости FastAPI: здесь (и только здесь) контракты связываются с реализациями."""
+"""FastAPI dependencies: contracts are wired to implementations here (and only here)."""
 
 from typing import Annotated
 
@@ -22,9 +22,9 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
 def get_locale(
-    locale: Annotated[str | None, Query(description="Язык ответа: ru, en или fr")] = None,
+    locale: Annotated[str | None, Query(description="Response language: ru, en or fr")] = None,
 ) -> Locale:
-    """Язык из ?locale=. Нет параметра или язык не поддерживается - язык по умолчанию."""
+    """Locale from ?locale=. Missing or unsupported falls back to the default locale."""
     if locale is None:
         return DEFAULT_LOCALE
     try:
@@ -50,7 +50,7 @@ def get_unit_of_work(session: SessionDep) -> UnitOfWork:
 
 
 def get_settings_from_app(request: Request) -> Settings:
-    """Настройки, с которыми создано приложение (create_app кладёт их в app.state)."""
+    """Settings the app was created with (create_app stores them in app.state)."""
     settings: Settings = request.app.state.settings
     return settings
 
@@ -66,8 +66,8 @@ SettingsDep = Annotated[Settings, Depends(get_settings_from_app)]
 def get_create_lead(
     leads: LeadRepositoryDep, uow: UnitOfWorkDep, settings: SettingsDep
 ) -> CreateLead:
-    # leads и uow получают одну и ту же сессию (FastAPI создаёт её один раз на запрос),
-    # поэтому add() и commit() работают в одной транзакции
+    # leads and uow get the same session (FastAPI creates it once per request),
+    # so add() and commit() run in the same transaction
     return CreateLead(leads, uow, default_country_code=settings.phone_default_country_code)
 
 

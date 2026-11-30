@@ -1,6 +1,6 @@
 name: CI
 
-# запуск CI при каждом push и pull request
+# run CI on every push and pull request
 on:
   push:
     branches:
@@ -64,7 +64,7 @@ jobs:
         run: uv run alembic check
       - name: Tests with coverage
         run: uv run pytest --cov --cov-report=term-missing --cov-report=html
-      # Отчёт нужен один (на версии, как в продакшене), а не по одному на каждую версию Python
+      # One report is enough (on the production version), not one per Python version
       - name: Coverage summary
         if: matrix.python-version == '3.15'
         run: uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
@@ -106,14 +106,14 @@ jobs:
       - name: Build
         run: pnpm build
 
-  # Типы фронтенда (schema.d.ts) генерируются из схемы бэкенда. Если поменять API
-  # и забыть выполнить `pnpm gen:api`, закоммиченный файл устареет: ловим это здесь.
+  # Frontend types (schema.d.ts) are generated from the backend schema. If the API changes
+  # and `pnpm gen:api` is not run, the committed file goes stale: catch that here.
   api-types:
     name: API types are up to date
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      # create_app() читает настройки из окружения; к базе при этом не подключается
+      # create_app() reads settings from the environment; it does not connect to the database
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/app_test
       SHOP_CURRENCY: KGS
       JWT_SECRET: ci-only-secret-not-used-in-production-0000

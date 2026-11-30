@@ -29,4 +29,4 @@ class Customer:
 
     def __post_init__(self) -> None:
         if not is_valid_phone(self.phone):
-            raise ValueError(f"phone должен быть в формате E.164: {self.phone!r}")
+            raise ValueError(f"phone must be in E.164 format: {self.phone!r}")

@@ -45,7 +45,7 @@ class ProductVariantModel(Base):
         CheckConstraint("weight_g > 0", name="weight_g_positive"),
         CheckConstraint("pieces > 0", name="pieces_positive"),
         CheckConstraint("price >= 0", name="price_non_negative"),
-        # NULLS NOT DISTINCT: два варианта (NULL, NULL) тоже считаются дублем
+        # NULLS NOT DISTINCT: two (NULL, NULL) variants also count as duplicates
         UniqueConstraint("product_id", "weight_g", "pieces", postgresql_nulls_not_distinct=True),
     )
 

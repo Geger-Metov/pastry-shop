@@ -25,7 +25,7 @@ async function CategoryProducts({
 }: {
   params: Promise<{ category: string }>;
 }) {
-  // params - это Promise: значение известно только во время запроса
+  // params is a Promise: the value is only known at request time
   const { category } = await params;
   const locale = await getLocale();
   const [categories, products, currency] = await Promise.all([
@@ -34,7 +34,7 @@ async function CategoryProducts({
     getShopCurrency(),
   ]);
 
-  // API на неизвестную категорию отвечает пустым списком, а для пользователя это 404
+  // the API returns an empty list for an unknown category; for the user that is a 404
   if (!categories.some((item) => item.slug === category)) notFound();
 
   return (

@@ -23,7 +23,7 @@ export async function ProductCard({
 }) {
   const t = await getTranslations("product");
   const image = product.images[0];
-  // у товара из API всегда есть хотя бы один вариант (иначе он не попал бы в список)
+  // a product from the API always has at least one variant (otherwise it would not be listed)
   const lowest = Math.min(
     ...product.variants.map((variant) => Number(variant.price)),
   );
@@ -37,7 +37,7 @@ export async function ProductCard({
         size="sm"
         className="h-full transition-shadow group-hover:shadow-md"
       >
-        {/* -mt-(--card-spacing) "съедает" верхний отступ Card, и фото прилегает к краю */}
+        {/* -mt-(--card-spacing) cancels the Card top padding so the photo sits flush with the edge */}
         <div className="bg-muted relative -mt-(--card-spacing) aspect-4/3">
           {image ? (
             <Image

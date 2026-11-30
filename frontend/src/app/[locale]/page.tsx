@@ -31,7 +31,7 @@ export default function HomePage() {
 
       <section className="mt-16">
         <h2 className="mb-6 text-2xl font-semibold">{t("categories")}</h2>
-        {/* Данные из API грузятся при запросе: пока ждём, остальная страница уже видна */}
+        {/* API data is loaded at request time: while it loads, the rest of the page is already visible */}
         <Suspense fallback={<SkeletonGrid />}>
           <Categories />
         </Suspense>

@@ -9,8 +9,8 @@ router = APIRouter(prefix="/leads", tags=["leads"])
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_lead(payload: LeadIn, use_case: CreateLeadDep) -> LeadCreated:
-    # Поля переносим явно, а не через **payload.model_dump(): так mypy заметит, если поле
-    # добавили в LeadIn, но забыли в команде (с ** это ошибка только во время запроса).
+    # Fields are copied explicitly, not via **payload.model_dump(): this way mypy notices if a field
+    # is added to LeadIn but not to the command (with ** it would fail only at request time).
     command = CreateLeadCommand(
         name=payload.name,
         phone=payload.phone,

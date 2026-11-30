@@ -27,7 +27,7 @@ class ProductTranslation:
 
 @dataclass(frozen=True, slots=True)
 class ProductVariant:
-    """Размер/набор товара. Цена хранится здесь, а не в Product."""
+    """Product size/set. The price lives here, not in Product."""
 
     id: int
     product_id: int
@@ -39,11 +39,11 @@ class ProductVariant:
 
     def __post_init__(self) -> None:
         if self.price < 0:
-            raise ValueError("price не может быть отрицательной")
+            raise ValueError("price cannot be negative")
         if self.weight_g is not None and self.weight_g <= 0:
-            raise ValueError("weight_g должен быть > 0")
+            raise ValueError("weight_g must be > 0")
         if self.pieces is not None and self.pieces <= 0:
-            raise ValueError("pieces должен быть > 0")
+            raise ValueError("pieces must be > 0")
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,10 +56,10 @@ class ProductImage:
 
 @dataclass(frozen=True, slots=True)
 class LocalizedProduct:
-    """Товар для витрины: название на одном языке + варианты, картинки и аллергены.
+    """Storefront product: name in one locale + variants, images and allergens.
 
-    `locale` - язык, на котором РЕАЛЬНО вернулись name и description (может быть языком по
-    умолчанию, если перевода на запрошенный нет). Коллекции - tuple, потому что dataclass frozen.
+    `locale` is the locale name and description were ACTUALLY returned in (may be the default
+    locale if the requested one has no translation). Collections are tuples (frozen dataclass).
     """
 
     product: Product

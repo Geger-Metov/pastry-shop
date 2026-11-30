@@ -1,11 +1,11 @@
-"""Демо-данные для разработки: категории, товары, варианты, аллергены. Только данные, без логики."""
+"""Demo data for development: categories, products, variants, allergens. Data only, no logic."""
 
 from dataclasses import dataclass
 from decimal import Decimal
 
 from app.domain.locale import Locale
 
-type Texts = dict[Locale, tuple[str, str]]  # язык -> (название, описание)
+type Texts = dict[Locale, tuple[str, str]]  # locale -> (name, description)
 
 ALLERGEN_CODES: tuple[str, ...] = ("gluten", "milk", "eggs", "nuts")
 
@@ -27,7 +27,7 @@ class VariantSeed:
 @dataclass(frozen=True, slots=True)
 class ProductSeed:
     slug: str
-    category: str  # slug категории
+    category: str  # category slug
     sort_order: int
     texts: Texts
     variants: tuple[VariantSeed, ...]

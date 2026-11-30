@@ -15,7 +15,7 @@ from tests.integration.factories import (
 
 
 def make_repository(session: AsyncSession) -> ProductRepository:
-    # аннотация проверяет (mypy), что реализация соответствует контракту
+    # the annotation lets mypy check that the implementation matches the contract
     return SqlProductRepository(session)
 
 
@@ -31,17 +31,17 @@ async def test_returns_name_in_requested_locale(session: AsyncSession) -> None:
 
 async def test_falls_back_to_default_locale(session: AsyncSession) -> None:
     cakes = await add_category(session, "cakes", {"ru": "Торты"})
-    await add_product(session, cakes, "napoleon", {"ru": "Наполеон"})  # нет fr
+    await add_product(session, cakes, "napoleon", {"ru": "Наполеон"})  # no fr
 
     (item,) = await make_repository(session).list_active("fr")
 
     assert item.name == "Наполеон"
-    assert item.locale == "ru"  # реальный язык ответа, а не запрошенный
+    assert item.locale == "ru"  # actual response locale, not the requested one
 
 
 async def test_skips_product_without_usable_translation(session: AsyncSession) -> None:
     cakes = await add_category(session, "cakes", {"ru": "Торты"})
-    await add_product(session, cakes, "only-english", {"en": "Only English"})  # нет ru
+    await add_product(session, cakes, "only-english", {"en": "Only English"})  # no ru
 
     assert await make_repository(session).list_active("fr") == []
 
@@ -119,7 +119,7 @@ async def test_loads_allergens(session: AsyncSession) -> None:
 
     (item,) = await make_repository(session).list_active("ru")
 
-    assert [a.code for a in item.allergens] == ["gluten", "nuts"]  # по code
+    assert [a.code for a in item.allergens] == ["gluten", "nuts"]  # ordered by code
 
 
 async def test_relations_are_attached_to_the_right_product(session: AsyncSession) -> None:

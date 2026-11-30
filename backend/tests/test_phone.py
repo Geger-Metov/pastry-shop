@@ -17,12 +17,12 @@ def test_normalize_other_country() -> None:
 
 @pytest.mark.parametrize("raw", ["89161234567", "8 (916) 123-45-67", "9161234567", "79161234567"])
 def test_normalize_russian_trunk_prefix(raw: str) -> None:
-    # в России и Казахстане (код 7) внутри страны перед номером набирают 8, а не 0
+    # in Russia and Kazakhstan (code 7), 8 is dialed before domestic numbers, not 0
     assert normalize_phone(raw, default_country_code="7") == "+79161234567"
 
 
 def test_kazakh_national_number_starting_with_country_digit() -> None:
-    # национальный номер сам начинается с 7: код страны добавляем, а не считаем его уже набранным
+    # the national number itself starts with 7: add the country code, do not assume it is present
     assert normalize_phone("7771234567", default_country_code="7") == "+77771234567"
 
 

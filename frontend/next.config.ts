@@ -3,7 +3,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  // Нужен для компактного Docker-образа
+  // Needed for a compact Docker image
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,

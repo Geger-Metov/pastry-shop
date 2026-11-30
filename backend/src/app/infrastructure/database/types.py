@@ -1,4 +1,4 @@
-"""Общие типы колонок и CHECK-ограничения для моделей."""
+"""Shared column types and CHECK constraints for models."""
 
 from enum import StrEnum
 
@@ -9,14 +9,14 @@ from app.domain.phone import E164_REGEX
 
 
 def str_enum[E: StrEnum](enum_cls: type[E], length: int = 20) -> Enum:
-    """Колонка varchar, значения берутся из StrEnum домена. БЕЗ собственного CHECK.
+    """A varchar column whose values come from a domain StrEnum. WITHOUT its own CHECK.
 
-    По умолчанию SQLAlchemy сохраняет ИМЕНА членов enum ("NEW"), а не значения ("new"),
-    поэтому values_callable обязателен.
+    By default SQLAlchemy stores enum member NAMES ("NEW"), not values ("new"),
+    so values_callable is required.
 
-    CHECK здесь намеренно не создаётся (create_constraint=False): Alembic autogenerate
-    рендерит CHECK, привязанный к типу, дважды, и миграция падает с "constraint already
-    exists". Вместо этого CHECK объявляется явно в __table_args__ через enum_check().
+    No CHECK is created here on purpose (create_constraint=False): Alembic autogenerate
+    renders a type-bound CHECK twice, and the migration fails with "constraint already
+    exists". Instead, the CHECK is declared explicitly in __table_args__ via enum_check().
     """
     return Enum(
         enum_cls,
@@ -29,7 +29,7 @@ def str_enum[E: StrEnum](enum_cls: type[E], length: int = 20) -> Enum:
 
 
 def enum_check[E: StrEnum](column: str, enum_cls: type[E]) -> CheckConstraint:
-    """CHECK (<column> IN ('a', 'b', ...)) со значениями из StrEnum домена."""
+    """CHECK (<column> IN ('a', 'b', ...)) with values from a domain StrEnum."""
     values = ", ".join(f"'{member.value}'" for member in enum_cls)
     return CheckConstraint(f"{column} IN ({values})", name=column)
 

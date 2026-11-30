@@ -20,7 +20,7 @@ class NewLead:
     phone: str
     email: str | None = None
     comment: str | None = None
-    # поля индивидуального заказа
+    # custom order fields
     desired_date: date | None = None
     servings: int | None = None
     budget: Money | None = None
@@ -33,7 +33,7 @@ class NewLead:
 
 @dataclass(frozen=True, slots=True)
 class Lead:
-    """Заявка на индивидуальный заказ. После согласования превращается в Order."""
+    """A custom order request. Becomes an Order once agreed."""
 
     id: int
     status: LeadStatus
@@ -43,7 +43,7 @@ class Lead:
     phone: str
     email: str | None
     comment: str | None
-    # поля индивидуального заказа
+    # custom order fields
     desired_date: date | None
     servings: int | None
     budget: Money | None
@@ -69,12 +69,12 @@ def _validate_lead_fields(
     name: str, phone: str, email: str | None, servings: int | None, budget: Money | None
 ) -> None:
     if not name.strip():
-        raise ValueError("некорректное имя")
+        raise ValueError("invalid name")
     if not is_valid_phone(phone):
-        raise ValueError(f"phone должен быть в формате E.164: {phone!r}")
+        raise ValueError(f"phone must be in E.164 format: {phone!r}")
     if email is not None and not is_valid_email(email):
-        raise ValueError("неправильный формат почты")
+        raise ValueError("invalid email format")
     if servings is not None and servings <= 0:
-        raise ValueError("servings должен быть > 0")
+        raise ValueError("servings must be > 0")
     if budget is not None and budget < 0:
-        raise ValueError("budget не может быть отрицательным")
+        raise ValueError("budget cannot be negative")

@@ -1,4 +1,4 @@
-"""Тесты HTTP-слоя: приложение + реальная БД (сессия теста откатывается после каждого теста)."""
+"""HTTP layer tests: app + real database (the test session is rolled back after each test)."""
 
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,7 +89,7 @@ async def test_price_is_serialized_as_string(
 
     response = await client.get("/products")
 
-    assert response.json()[0]["variants"][0]["price"] == "1300.50"  # не число: без потери точности
+    assert response.json()[0]["variants"][0]["price"] == "1300.50"  # a string: no precision loss
 
 
 async def test_list_products_filtered_by_category(
@@ -150,7 +150,7 @@ async def test_health_checks_database(client: httpx.AsyncClient) -> None:
 
 
 async def test_health_is_not_in_openapi(client: httpx.AsyncClient) -> None:
-    # служебный эндпоинт: без него сгенерированные типы фронтенда не меняются
+    # internal endpoint: it does not affect the generated frontend types
     assert "/health" not in (await client.get("/openapi.json")).json()["paths"]
 
 

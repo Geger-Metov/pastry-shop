@@ -1,8 +1,8 @@
 import type { routing } from "@/i18n/routing";
 import type messages from "../messages/ru.json";
 
-// Типизирует next-intl: getLocale() возвращает "ru" | "en" | "fr", а t("ключ") проверяется
-// по файлу messages/ru.json (опечатка в ключе - ошибка компиляции).
+// Types next-intl: getLocale() returns "ru" | "en" | "fr", and t("key") is checked
+// against messages/ru.json (a typo in a key is a compile error).
 declare module "next-intl" {
   interface AppConfig {
     Locale: (typeof routing.locales)[number];

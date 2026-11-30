@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.config import get_database_settings
 from app.infrastructure.database.base import Base
-from app.infrastructure.persistence import model  # noqa: F401  (регистрирует модели)
+from app.infrastructure.persistence import model  # noqa: F401  (registers the models)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -19,11 +19,11 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# URL берём из DATABASE_URL, а не из alembic.ini. Остальные настройки (валюта и т. д.)
-# миграциям не нужны, поэтому читаем только DatabaseSettings.
+# The URL comes from DATABASE_URL, not alembic.ini. Other settings (currency, etc.)
+# are not needed by migrations, so only DatabaseSettings is read.
 config.set_main_option("sqlalchemy.url", get_database_settings().database_url)
 
-# metadata для autogenerate; импорт пакета model регистрирует в ней все таблицы
+# metadata for autogenerate; importing the model package registers all tables in it
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
@@ -62,7 +62,7 @@ def do_run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        compare_type=True,  # заметит integer <-> bigint, varchar(50) -> varchar(100)
+        compare_type=True,  # detects integer <-> bigint, varchar(50) -> varchar(100)
         compare_server_default=True,
     )
 

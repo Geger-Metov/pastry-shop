@@ -10,7 +10,7 @@ from app.domain.repository.unit_of_work import UnitOfWork
 
 
 class LeadInputError(ValueError):
-    """Данные заявки не подходят. field - имя поля формы (для сообщения под полем)."""
+    """Invalid lead data. field is the form field name (for the message under the field)."""
 
     def __init__(self, message: str, field: str | None = None) -> None:
         super().__init__(message)
@@ -19,7 +19,7 @@ class LeadInputError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class CreateLeadCommand:
-    """Что пришло от клиента. Телефон - ровно как ввёл пользователь (ещё не E.164)."""
+    """Input from the client. The phone is exactly as the user typed it (not yet E.164)."""
 
     name: str
     phone: str
@@ -33,7 +33,7 @@ class CreateLeadCommand:
 
 
 class CreateLead:
-    """Сценарий "клиент оставил заявку": проверить, нормализовать, сохранить, закоммитить."""
+    """Use case "customer submits a lead": validate, normalize, save, commit."""
 
     def __init__(
         self,
@@ -41,7 +41,7 @@ class CreateLead:
         uow: UnitOfWork,
         *,
         default_country_code: str | None,
-        today: Callable[[], date] = date.today,  # подменяется в тестах
+        today: Callable[[], date] = date.today,  # overridden in tests
     ) -> None:
         self._leads = leads
         self._uow = uow
@@ -52,10 +52,10 @@ class CreateLead:
         try:
             phone = normalize_phone(command.phone, self._default_country_code)
         except ValueError as exc:
-            raise LeadInputError("Некорректный номер телефона", field="phone") from exc
+            raise LeadInputError("Invalid phone number", field="phone") from exc
 
         if command.desired_date is not None and command.desired_date < self._today():
-            raise LeadInputError("Дата не может быть в прошлом", field="desired_date")
+            raise LeadInputError("Date cannot be in the past", field="desired_date")
 
         try:
             new_lead = NewLead(
@@ -69,9 +69,9 @@ class CreateLead:
                 decor=command.decor,
                 design_description=command.design_description,
             )
-        except ValueError as exc:  # правила домена, которые не поймала схема API
+        except ValueError as exc:  # domain rules not caught by the API schema
             raise LeadInputError(str(exc)) from exc
 
         lead = await self._leads.add(new_lead)
-        await self._uow.commit()  # одна заявка - один commit, и только после успешного add
+        await self._uow.commit()  # one lead, one commit, and only after a successful add
         return lead

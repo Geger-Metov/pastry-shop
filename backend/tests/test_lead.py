@@ -72,7 +72,7 @@ def test_new_lead_rejects_invalid_values(overrides: dict[str, object]) -> None:
 
 
 def test_lead_shares_the_same_rules_as_new_lead() -> None:
-    make_lead()  # корректная заявка создаётся
+    make_lead()  # a valid lead is created
 
     for overrides in ({"name": "  "}, {"email": "bad"}, {"servings": 0}, {"phone": "123"}):
         with pytest.raises(ValueError):

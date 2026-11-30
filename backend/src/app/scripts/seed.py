@@ -1,4 +1,4 @@
-"""Заполняет БД демо-данными. Можно запускать сколько угодно раз: дублей не будет.
+"""Fills the database with demo data. Safe to run any number of times: no duplicates.
 
 uv run python -m app.scripts.seed
 docker compose run --rm backend python -m app.scripts.seed
@@ -31,10 +31,10 @@ from app.scripts.seed_data import (
 
 
 async def seed(session: AsyncSession) -> None:
-    """Записывает демо-данные в сессию. НЕ коммитит: коммитит вызывающий код.
+    """Writes demo data to the session. Does NOT commit: the caller commits.
 
-    Везде INSERT ... ON CONFLICT DO UPDATE: повторный запуск обновляет строки, а не дублирует.
-    Справочник locale здесь не трогаем: его заполняет миграция.
+    INSERT ... ON CONFLICT DO UPDATE everywhere: a rerun updates rows instead of duplicating them.
+    The locale lookup table is not touched here: a migration fills it.
     """
     allergen_ids = {code: await _upsert_allergen(session, code) for code in ALLERGEN_CODES}
     category_ids = {seed.slug: await _upsert_category(session, seed) for seed in CATEGORIES}
@@ -104,7 +104,7 @@ async def _upsert_product(
             )
         )
 
-    # у картинок нет естественного ключа: заменяем набор целиком
+    # images have no natural key: replace the whole set
     await session.execute(
         delete(ProductImageModel).where(ProductImageModel.product_id == product_id)
     )

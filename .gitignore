@@ -31,7 +31,7 @@ blob-report/
 # editors
 .vscode/
 
-# резервные копии БД
+# database backups
 backups/
 
 # my files

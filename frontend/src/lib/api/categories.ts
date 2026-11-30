@@ -4,7 +4,7 @@ import { getApi } from "./client";
 import type { Locale } from "@/i18n/routing";
 
 export async function getCategories(locale: Locale) {
-  await connection(); // данные берём при запросе, а не при сборке
+  await connection(); // fetch data at request time, not at build time
   const { data, error } = await getApi().GET("/categories", {
     params: { query: { locale } },
   });

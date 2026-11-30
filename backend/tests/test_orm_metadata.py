@@ -1,11 +1,11 @@
-"""Проверки ORM-метаданных без подключения к БД: ловят классические ошибки в моделях."""
+"""ORM metadata checks without a database connection: catch classic model mistakes."""
 
 from enum import StrEnum
 
 import pytest
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, Enum, Table
 
-import app.infrastructure.persistence.model  # noqa: F401  (регистрирует модели)
+import app.infrastructure.persistence.model  # noqa: F401  (registers the models)
 from app.infrastructure.database.base import Base
 
 TABLES = sorted(Base.metadata.tables.values(), key=lambda t: t.name)
@@ -22,7 +22,7 @@ def test_table_has_primary_key(table: Table) -> None:
 
 @pytest.mark.parametrize("table", TABLES, ids=lambda t: t.name)
 def test_foreign_key_type_matches_referenced_column(table: Table) -> None:
-    """integer-внешний ключ на bigint-первичный - типичная ошибка Mapped[int]."""
+    """An integer foreign key to a bigint primary key is a typical Mapped[int] mistake."""
     for fk in table.foreign_keys:
         assert type(fk.parent.type) is type(fk.column.type), f"{table.name}.{fk.parent.name}"
         if isinstance(fk.column.type, BigInteger):
@@ -44,7 +44,7 @@ def test_column_names_are_snake_case(table: Table) -> None:
 
 @pytest.mark.parametrize("table", TABLES, ids=lambda t: t.name)
 def test_enum_columns_store_values_not_names(table: Table) -> None:
-    """По умолчанию SQLAlchemy пишет в БД имена членов enum (NEW), а CHECK ждёт значения (new)."""
+    """By default SQLAlchemy stores enum member names (NEW), but the CHECK expects values (new)."""
     for column in table.columns:
         if not isinstance(column.type, Enum):
             continue
@@ -58,12 +58,12 @@ def test_enum_columns_store_values_not_names(table: Table) -> None:
 
 @pytest.mark.parametrize("table", TABLES, ids=lambda t: t.name)
 def test_enum_columns_have_exactly_one_explicit_check(table: Table) -> None:
-    """Enum не должен создавать собственный CHECK: Alembic рендерит его дважды."""
+    """Enum must not create its own CHECK: Alembic renders it twice."""
     check_names = [c.name for c in table.constraints if isinstance(c, CheckConstraint)]
     assert len(check_names) == len(set(check_names)), f"duplicate CHECK names in {table.name}"
     for column in table.columns:
         if isinstance(column.type, Enum):
             assert column.type.create_constraint is False, f"{table.name}.{column.name}"
-            # naming convention уже превратила имя "status" в "ck_<таблица>_status"
+            # the naming convention has already turned "status" into "ck_<table>_status"
             expected = f"ck_{table.name}_{column.name}"
             assert check_names.count(expected) == 1, f"{table.name}.{column.name}"

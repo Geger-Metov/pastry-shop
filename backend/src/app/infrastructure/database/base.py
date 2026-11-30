@@ -5,8 +5,8 @@ from typing import Annotated
 from sqlalchemy import BigInteger, DateTime, Identity, MetaData, Numeric, func, text
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
-# Имена ограничений и индексов генерируются по шаблонам: миграции получаются
-# детерминированными. column_0_N - это ВСЕ колонки ограничения (важно для составных).
+# Constraint and index names are generated from templates, so migrations are
+# deterministic. column_0_N means ALL columns of the constraint (matters for composite ones).
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_N_label)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
@@ -15,15 +15,15 @@ NAMING_CONVENTION = {
     "pk": "pk_%(table_name)s",
 }
 
-# --- Повторяющиеся типы колонок -------------------------------------------------
-# Nullable определяется аннотацией: Mapped[X] -> NOT NULL, Mapped[X | None] -> NULL.
+# --- Reusable column types -----------------------------------------------------
+# Nullability comes from the annotation: Mapped[X] -> NOT NULL, Mapped[X | None] -> NULL.
 
-# первичный ключ: bigint GENERATED ALWAYS AS IDENTITY
+# primary key: bigint GENERATED ALWAYS AS IDENTITY
 BigIntPk = Annotated[int, mapped_column(BigInteger, Identity(always=True), primary_key=True)]
-# внешние ключи на BigIntPk должны быть bigint, а не integer
+# foreign keys to BigIntPk must be bigint, not integer
 BigInt = Annotated[int, mapped_column(BigInteger)]
 
-# деньги: numeric(10, 2); тип в Python - Decimal
+# money: numeric(10, 2); Python type is Decimal
 Amount = Annotated[Decimal, mapped_column(Numeric(10, 2))]
 
 CreatedAt = Annotated[datetime, mapped_column(server_default=func.now())]
@@ -34,13 +34,13 @@ IsActive = Annotated[bool, mapped_column(server_default=text("true"))]
 
 
 class Base(DeclarativeBase):
-    """Общий declarative base для всех SQLAlchemy-моделей проекта."""
+    """Shared declarative base for all SQLAlchemy models in the project."""
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
-    # любой Mapped[datetime] - это timestamptz (в схеме везде timestamptz)
+    # any Mapped[datetime] is timestamptz (the schema uses timestamptz everywhere)
     type_annotation_map = {datetime: DateTime(timezone=True)}  # noqa: RUF012
 
-    # после INSERT/UPDATE значения, которые выставила БД (created_at, updated_at),
-    # возвращаются через RETURNING, а не лениво - иначе в async будет MissingGreenlet
+    # after INSERT/UPDATE, values set by the database (created_at, updated_at)
+    # are returned via RETURNING, not lazily - otherwise async raises MissingGreenlet
     __mapper_args__ = {"eager_defaults": True}  # noqa: RUF012

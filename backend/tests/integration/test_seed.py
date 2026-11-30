@@ -30,7 +30,7 @@ async def test_seed_creates_expected_rows(session: AsyncSession) -> None:
 
 async def test_seed_is_idempotent(session: AsyncSession) -> None:
     await seed(session)
-    await seed(session)  # второй запуск не должен ничего дублировать
+    await seed(session)  # a second run must not duplicate anything
 
     assert await _count(session, CategoryModel) == len(CATEGORIES)
     assert await _count(session, ProductModel) == len(PRODUCTS)

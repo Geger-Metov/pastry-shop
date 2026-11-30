@@ -20,7 +20,7 @@ class OrderStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
-# Общие переходы. Зависящие от типа получения (самовывоз/доставка) уточняет
+# Common transitions. Those that depend on the fulfillment type (pickup/delivery) are refined by
 # Order.allowed_next_statuses().
 _TRANSITIONS: Final[Mapping[OrderStatus, frozenset[OrderStatus]]] = {
     OrderStatus.NEW: frozenset({OrderStatus.CONFIRMED, OrderStatus.CANCELLED}),
@@ -42,15 +42,15 @@ class OrderItem:
     variant_id: int
     quantity: int
     price_at_order: Money
-    product_name: str  # снимок названия на момент заказа
-    variant_label: str | None  # снимок размера: "1 кг"
-    comment: str | None  # надпись на торте, пожелания
+    product_name: str  # product name snapshot at order time
+    variant_label: str | None  # size snapshot, e.g. "1 kg"
+    comment: str | None  # cake inscription, wishes
 
     def __post_init__(self) -> None:
         if self.quantity <= 0:
-            raise ValueError("quantity должен быть > 0")
+            raise ValueError("quantity must be > 0")
         if self.price_at_order < 0:
-            raise ValueError("price_at_order не может быть отрицательной")
+            raise ValueError("price_at_order cannot be negative")
 
     @property
     def line_total(self) -> Money:
@@ -65,7 +65,7 @@ class Order:
     status: OrderStatus
     delivery_type: DeliveryType
     total_amount: Money
-    currency: str  # ISO 4217, например "KGS", "EUR"
+    currency: str  # ISO 4217, e.g. "KGS", "EUR"
     desired_at: datetime
     comment: str | None
     created_at: datetime
@@ -73,13 +73,13 @@ class Order:
 
     def __post_init__(self) -> None:
         if not (len(self.currency) == 3 and self.currency.isascii() and self.currency.isupper()):
-            raise ValueError(f"currency должен быть кодом ISO 4217: {self.currency!r}")
+            raise ValueError(f"currency must be an ISO 4217 code: {self.currency!r}")
 
     def allowed_next_statuses(self) -> frozenset[OrderStatus]:
-        """В какие статусы заказ можно перевести прямо сейчас."""
+        """Statuses the order can move to right now."""
         allowed = _TRANSITIONS[self.status]
         if self.status is OrderStatus.READY:
-            # самовывоз: готов -> выдан; доставка: готов -> передан курьеру
+            # pickup: ready -> handed over; delivery: ready -> passed to courier
             skipped = (
                 OrderStatus.OUT_FOR_DELIVERY
                 if self.delivery_type is DeliveryType.PICKUP
@@ -93,7 +93,7 @@ class Order:
 
     @staticmethod
     def calculate_total(items: Iterable[OrderItem], delivery_cost: Money = Decimal(0)) -> Money:
-        """Итог заказа: сумма позиций + доставка. Единое место расчёта total_amount."""
+        """Order total: sum of items + delivery. The single place total_amount is calculated."""
         return sum((item.line_total for item in items), start=Decimal(0)) + delivery_cost
 
 
@@ -102,6 +102,6 @@ class OrderStatusHistory:
     id: int
     order_id: int
     status: OrderStatus
-    changed_by: int | None  # staff_user.id; None - система или клиент
+    changed_by: int | None  # staff_user.id; None means the system or the customer
     comment: str | None
     changed_at: datetime

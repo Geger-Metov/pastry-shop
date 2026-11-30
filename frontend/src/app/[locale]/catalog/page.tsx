@@ -19,7 +19,7 @@ export default function CatalogPage() {
 
 async function AllProducts() {
   const locale = await getLocale();
-  // два независимых запроса идут параллельно
+  // two independent requests run in parallel
   const [categories, products, currency] = await Promise.all([
     getCategories(locale),
     getProducts(locale),

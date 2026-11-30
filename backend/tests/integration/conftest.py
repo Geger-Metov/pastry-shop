@@ -1,12 +1,12 @@
-"""Фикстуры для тестов с настоящей PostgreSQL.
+"""Fixtures for tests against a real PostgreSQL.
 
-Нужна ОТДЕЛЬНАЯ база, имя которой заканчивается на `_test`:
+Requires a SEPARATE database whose name ends with `_test`:
 
     CREATE DATABASE pastry_test;
     TEST_DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/pastry_test uv run pytest
 
-Без TEST_DATABASE_URL интеграционные тесты пропускаются. Таблицы создаются заново в начале
-сессии (drop_all + create_all), а каждый тест идёт в транзакции, которая откатывается.
+Without TEST_DATABASE_URL, integration tests are skipped. Tables are recreated at the start
+of the session (drop_all + create_all), and each test runs in a transaction that is rolled back.
 """
 
 import os
@@ -19,7 +19,7 @@ from pydantic import SecretStr
 from sqlalchemy import insert, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
-import app.infrastructure.persistence.model  # noqa: F401  (регистрирует модели)
+import app.infrastructure.persistence.model  # noqa: F401  (registers the models)
 from app.core.config import Settings
 from app.domain.locale import SUPPORTED_LOCALES
 from app.infrastructure.database.base import Base
@@ -36,7 +36,7 @@ def _test_database_url() -> str:
         pytest.skip("TEST_DATABASE_URL is not set: integration tests need a real PostgreSQL")
     database = make_url(url).database or ""
     if not database.endswith("_test"):
-        # drop_all стирает ВСЕ таблицы: защищаемся от запуска на рабочей базе
+        # drop_all wipes ALL tables: guard against running on a real database
         pytest.exit(f"Refusing to run: database {database!r} must end with '_test'", returncode=2)
     return url
 
@@ -47,7 +47,7 @@ async def engine() -> AsyncIterator[AsyncEngine]:
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)
         await connection.run_sync(Base.metadata.create_all)
-        # справочник locale в проде заполняет миграция, здесь - вручную
+        # in production the locale lookup table is filled by a migration; here, manually
         await connection.execute(
             insert(LocaleModel), [{"code": code} for code in SUPPORTED_LOCALES]
         )
@@ -57,7 +57,7 @@ async def engine() -> AsyncIterator[AsyncEngine]:
 
 @pytest_asyncio.fixture
 async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
-    """Сессия внутри внешней транзакции: всё, что сделал тест, откатывается."""
+    """Session inside an outer transaction: everything the test does is rolled back."""
     async with engine.connect() as connection:
         transaction = await connection.begin()
         async with AsyncSession(
@@ -71,7 +71,7 @@ async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
 
 @pytest_asyncio.fixture
 async def client(session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
-    """HTTP-клиент к приложению; сессия БД - та же, что видит тест."""
+    """HTTP client for the app; the database session is the same one the test sees."""
     settings = Settings(
         database_url="postgresql+asyncpg://unused/unused_test",
         shop_currency="RUB",
@@ -82,7 +82,7 @@ async def client(session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
     app = create_app(settings)
 
     async def override_session() -> AsyncIterator[AsyncSession]:
-        yield session  # данные теста доступны приложению, а commit() - это commit savepoint
+        yield session  # test data is visible to the app, and commit() commits a savepoint
 
     app.dependency_overrides[get_session] = override_session
     transport = httpx.ASGITransport(app=app)

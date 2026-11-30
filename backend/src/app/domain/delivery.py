@@ -12,7 +12,7 @@ class DeliveryType(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Delivery:
-    """Данные доставки. Существует только у заказов с DeliveryType.DELIVERY."""
+    """Delivery details. Exists only for orders with DeliveryType.DELIVERY."""
 
     id: int
     order_id: int
@@ -24,6 +24,6 @@ class Delivery:
 
     def __post_init__(self) -> None:
         if self.cost < 0:
-            raise ValueError("cost не может быть отрицательной")
+            raise ValueError("cost cannot be negative")
         if not is_valid_phone(self.phone):
-            raise ValueError(f"phone должен быть в формате E.164: {self.phone!r}")
+            raise ValueError(f"phone must be in E.164 format: {self.phone!r}")

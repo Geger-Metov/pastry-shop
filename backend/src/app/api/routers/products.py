@@ -12,7 +12,7 @@ router = APIRouter(prefix="/products", tags=["products"])
 async def list_products(
     repository: ProductRepositoryDep,
     locale: LocaleDep,
-    category: Annotated[str | None, Query(description="slug категории")] = None,
+    category: Annotated[str | None, Query(description="Category slug")] = None,
 ) -> list[ProductOut]:
     if category is None:
         items = await repository.list_active(locale)

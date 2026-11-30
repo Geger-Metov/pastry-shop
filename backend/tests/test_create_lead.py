@@ -64,7 +64,7 @@ async def test_saves_then_commits_once() -> None:
     lead = await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
 
     assert lead.id == 1
-    assert events == ["add", "commit"]  # commit строго после add
+    assert events == ["add", "commit"]  # commit strictly after add
     assert uow.commits == 1
     assert len(repository.added) == 1
 

@@ -16,7 +16,7 @@ class CustomerModel(Base):
         enum_check("preferred_contact", ContactMethod),
         phone_check(),
         email_check(),
-        # уникальный email без учёта регистра; NULL-ы друг другу не мешают
+        # case-insensitive unique email; NULLs do not conflict with each other
         Index("uq_customer_email_lower", func.lower(text("email")), unique=True),
     )
 

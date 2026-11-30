@@ -1,4 +1,4 @@
-"""Схемы ответов API. Отдельно от domain: контракт API не должен меняться вместе с моделью."""
+"""API response schemas. Separate from domain: the API contract must not change with the model."""
 
 from datetime import date
 from decimal import Decimal
@@ -14,14 +14,14 @@ from app.domain.product import LocalizedProduct, ProductImage, ProductVariant
 
 
 class CategoryOut(BaseModel):
-    model_config = ConfigDict(frozen=True)  # нужен ли from_attributes или еще что-то забыл
+    model_config = ConfigDict(frozen=True)  # TODO: is from_attributes (or anything else) needed?
 
     id: int
     parent_id: int | None
     slug: str
     name: str
     description: str | None
-    # язык, на котором РЕАЛЬНО пришли name и description (может отличаться от запрошенного)
+    # the locale name and description ACTUALLY came in (may differ from the requested one)
     locale: Locale
 
     @classmethod
@@ -42,7 +42,7 @@ class VariantOut(BaseModel):
     id: int
     weight_g: int | None
     pieces: int | None
-    # Decimal в JSON превращается в строку ("1300.50"), а не во float: деньги не теряют точность
+    # Decimal is serialized to a JSON string ("1300.50"), not a float: money keeps its precision
     price: Decimal
 
     @classmethod
@@ -105,15 +105,15 @@ class ProductOut(BaseModel):
         )
 
 
-# strip_whitespace срабатывает ДО проверки длины: "   " не пройдёт min_length
+# strip_whitespace runs BEFORE the length check: "   " fails min_length
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
-# Только "разумный размер": нормализация в E.164 - в сценарии CreateLead (ей нужна
-# настройка phone_default_country_code)
+# Only a "reasonable size" check: E.164 normalization happens in the CreateLead use case (it needs
+# the phone_default_country_code setting)
 Phone = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=32)]
 
 
 class LeadIn(BaseModel):
-    """Форма заявки. Статус, id и даты клиент не передаёт: их задаёт сервер."""
+    """Lead form. The client does not send status, id or dates: the server sets them."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -123,7 +123,7 @@ class LeadIn(BaseModel):
     comment: str | None = Field(default=None, max_length=2000)
     desired_date: date | None = None
     servings: int | None = Field(default=None, gt=0, le=1000)
-    # numeric(10, 2) в БД: больше цифр - ошибка БД, поэтому ограничиваем здесь
+    # numeric(10, 2) in the database: more digits is a DB error, so limit it here
     budget: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     decor: str | None = Field(default=None, max_length=200)
     design_description: str | None = Field(default=None, max_length=5000)
@@ -131,7 +131,7 @@ class LeadIn(BaseModel):
     @field_validator("email", "comment", "decor", "design_description", mode="before")
     @classmethod
     def _blank_to_none(cls, value: object) -> object:
-        """Пробелы по краям убираем, пустая строка означает "не заполнено"."""
+        """Strip surrounding whitespace; an empty string means "not filled in"."""
         if isinstance(value, str):
             value = value.strip() or None
         return value
@@ -140,7 +140,7 @@ class LeadIn(BaseModel):
     @classmethod
     def _check_email(cls, value: str | None) -> str | None:
         if value is not None and not is_valid_email(value):
-            raise ValueError("Некорректный email")
+            raise ValueError("Invalid email")
         return value
 
 

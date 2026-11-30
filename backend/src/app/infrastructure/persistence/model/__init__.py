@@ -1,4 +1,4 @@
-"""Импорт всех моделей нужен, чтобы они попали в Base.metadata (Alembic autogenerate)."""
+"""Importing all models registers them in Base.metadata (needed for Alembic autogenerate)."""
 
 from app.infrastructure.persistence.model.allergen import AllergenModel
 from app.infrastructure.persistence.model.category import CategoryModel, CategoryTranslationModel

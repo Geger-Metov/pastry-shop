@@ -5,7 +5,7 @@ from app.infrastructure.database.base import Base, BigInt, BigIntPk, CreatedAt
 
 
 class ReviewModel(Base):
-    """Отзыв на магазин (product_id IS NULL) или на товар. Публикуется после модерации."""
+    """A review of the shop (product_id IS NULL) or of a product. Published after moderation."""
 
     __tablename__ = "review"
 

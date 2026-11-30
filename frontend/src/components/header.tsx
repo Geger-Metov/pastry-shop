@@ -23,7 +23,7 @@ export function Header() {
             {t("customOrder")}
           </Link>
         </div>
-        {/* usePathname внутри зависит от адреса: с cacheComponents ему нужен Suspense */}
+        {/* usePathname inside depends on the URL: with cacheComponents it needs Suspense */}
         <Suspense fallback={null}>
           <LanguageSwitcher />
         </Suspense>

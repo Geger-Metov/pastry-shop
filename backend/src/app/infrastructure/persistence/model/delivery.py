@@ -6,7 +6,7 @@ from app.infrastructure.database.types import phone_check
 
 
 class DeliveryModel(Base):
-    """Данные доставки: строка есть только у заказов с delivery_type = 'delivery'."""
+    """Delivery details: a row exists only for orders with delivery_type = 'delivery'."""
 
     __tablename__ = "delivery"
 
@@ -23,4 +23,4 @@ class DeliveryModel(Base):
     recipient: Mapped[str] = mapped_column(String(100))
     phone: Mapped[str] = mapped_column(String(16))
     cost: Mapped[Amount] = mapped_column(server_default=text("0"))
-    comment: Mapped[str | None] = mapped_column(Text)  # подъезд, этаж, домофон
+    comment: Mapped[str | None] = mapped_column(Text)  # entrance, floor, intercom

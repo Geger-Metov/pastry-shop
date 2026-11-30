@@ -50,8 +50,8 @@ type FormFieldProps = {
   }) => React.ReactNode;
 };
 
-// Один блок «подпись + поле + подсказка + ошибка», чтобы не повторять
-// связку id / htmlFor / aria-describedby девять раз.
+// One "label + input + hint + error" block, so we do not repeat
+// the id / htmlFor / aria-describedby wiring nine times.
 function FormField({
   name,
   label,
@@ -107,7 +107,7 @@ export function CustomOrderForm() {
   const errors = state.status === "error" ? state.fieldErrors : {};
   const defaultValues = state.status === "error" ? state.values : {};
 
-  // После ошибки переводим фокус на первое неверное поле
+  // After an error, move focus to the first invalid field
   useEffect(() => {
     if (state.status === "error") {
       formRef.current
@@ -116,8 +116,8 @@ export function CustomOrderForm() {
     }
   }, [state]);
 
-  // «Сегодня» считаем после монтирования: на сервере другой часовой пояс,
-  // и значение при рендере дало бы расхождение с браузером (hydration).
+  // "Today" is computed after mount: the server has a different time zone,
+  // and a value computed during render would mismatch the browser (hydration).
   const today = useSyncExternalStore(
     subscribeNever,
     getLocalToday,
@@ -145,7 +145,7 @@ export function CustomOrderForm() {
     <form
       ref={formRef}
       action={formAction}
-      // отключаем проверку браузера: ошибки приходят с сервера и уже переведены
+      // disable browser validation: errors come from the server and are already translated
       noValidate
       className="max-w-xl"
     >

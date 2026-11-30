@@ -1,4 +1,4 @@
-/** Заглушка на время загрузки списка (показывается внутри <Suspense fallback>). */
+/** Placeholder while the list is loading (rendered inside <Suspense fallback>). */
 export function SkeletonGrid() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>

@@ -9,7 +9,7 @@ import { routing } from "@/i18n/routing";
 export function LanguageSwitcher() {
   const t = useTranslations("language");
   const current = useLocale();
-  const pathname = usePathname(); // путь без языка: "/catalog/cakes"
+  const pathname = usePathname(); // path without the locale: "/catalog/cakes"
 
   return (
     <nav aria-label={t("label")} className="flex gap-1 text-sm">

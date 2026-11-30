@@ -22,10 +22,10 @@ def _to_localized(
     requested: CategoryTranslationModel | None,
     fallback: CategoryTranslationModel | None,
 ) -> LocalizedCategory:
-    # перевод на запрошенный язык важнее; иначе язык по умолчанию
+    # the requested locale takes precedence; otherwise fall back to the default locale
     translation = requested or fallback
 
-    if translation is None:  # SQL это уже отфильтровал; защита от будущих правок запроса
+    if translation is None:  # already filtered in SQL; guards against future query changes
         raise LookupError(f"Category {category.id} has no usable translation")
     return LocalizedCategory(
         category=_to_category(category),
@@ -38,9 +38,9 @@ def _to_localized(
 def _active_localized_select(
     locale: Locale,
 ) -> Select[CategoryModel, CategoryTranslationModel, CategoryTranslationModel]:
-    """Категории + перевод на нужный язык + перевод на язык по умолчанию (оба LEFT JOIN).
+    """Categories + requested-locale translation + default-locale translation (both LEFT JOIN).
 
-    Одним запросом, без N+1: язык выбирается в Python (см. _to_localized).
+    A single query, no N+1: the locale is chosen in Python (see _to_localized).
     """
     requested = aliased(CategoryTranslationModel)
     fallback = aliased(CategoryTranslationModel)
@@ -56,16 +56,16 @@ def _active_localized_select(
         )
         .where(
             CategoryModel.is_active,
-            # хотя бы какой-то перевод должен быть
+            # at least one translation must exist
             or_(requested.category_id.is_not(None), fallback.category_id.is_not(None)),
         )
     )
 
 
 class SqlCategoryRepository:
-    """Реализация CategoryRepository (domain/repository/category.py) на SQLAlchemy.
+    """SQLAlchemy implementation of CategoryRepository (domain/repository/category.py).
 
-    Сессию получает снаружи и НЕ коммитит.
+    Receives the session from outside and does NOT commit.
     """
 
     def __init__(self, session: AsyncSession) -> None:

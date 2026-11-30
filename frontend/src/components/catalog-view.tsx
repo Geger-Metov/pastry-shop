@@ -11,7 +11,7 @@ type Props = {
   categories: Category[];
   products: Product[];
   locale: Locale;
-  /** slug выбранной категории; undefined - показаны все товары */
+  /** slug of the selected category; undefined means all products are shown */
   active?: string;
   currency: string;
 };
@@ -24,7 +24,7 @@ export function CatalogView({
   currency,
 }: Props) {
   const t = useTranslations("catalog");
-  // выбранная категория - заполненная кнопка, остальные - с рамкой
+  // the selected category is a filled button, the rest are outlined
   const chip = (isActive: boolean) =>
     buttonVariants({ variant: isActive ? "default" : "outline", size: "sm" });
 
