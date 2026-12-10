@@ -65,6 +65,20 @@ class LeadAttachment:
     created_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class LeadCreated:
+    id: int
+    name: str
+    phone: str
+    email: str | None
+    desired_date: date | None
+    servings: int | None
+    budget: Money | None
+    decor: str | None
+    comment: str | None
+    design_description: str | None
+
+
 def _validate_lead_fields(
     name: str, phone: str, email: str | None, servings: int | None, budget: Money | None
 ) -> None:
