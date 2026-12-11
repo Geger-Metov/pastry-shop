@@ -1,0 +1,123 @@
+# Plan: events, an outbox, a broker and the notifier service
+
+Do the phases in order. Each ends with something you can run and test. Check a box when the
+"done when" line is true. The reasons are in [`README.md`](README.md), the event formats in
+[`events.md`](events.md). This plan is independent of the
+[admin panel plan](../admin-panel/plan.md), but `lead.status_changed` (phase 9) needs the admin
+`PATCH /leads/{id}`.
+
+## Phase 1. A notification port inside the monolith
+
+- [ ] A `LeadNotifier` Protocol in `domain/`, with `notify(lead)`.
+- [ ] Adapters in `infrastructure/`: `TelegramNotifier` and `SmtpNotifier` (settings already
+      exist), and a `CompositeNotifier` that calls both.
+- [ ] `CreateLead` calls the notifier **after the commit**, through FastAPI `BackgroundTasks`.
+      A failing notifier must never change the response (log it, do not raise).
+- [ ] Tests with a fake notifier: it is called once after a successful lead, and not called
+      when validation fails or the commit fails. A notifier that raises still gives 201.
+
+Done when: with real Telegram or SMTP settings, a form submission sends a message, and the
+tests pass.
+
+## Phase 2. Domain events in one process
+
+- [ ] A frozen dataclass `LeadCreated` (see `events.md` for the fields).
+- [ ] The unit of work collects events raised by use cases; after a successful commit it hands
+      them to an in-process event bus.
+- [ ] The notifier becomes a **subscriber** of `LeadCreated`; `CreateLead` no longer knows the
+      notifier.
+- [ ] Tests: the event is raised on success only; a subscriber failure does not affect the lead.
+
+Done when: behavior is the same as phase 1, but `CreateLead` only raises an event.
+
+## Phase 3. The outbox
+
+- [ ] Table `outbox_event`: `id` (uuid), `type`, `version`, `payload` (jsonb), `occurred_at`,
+      `correlation_id`, `published_at` (null until sent), `attempts`. An index on unsent rows.
+      Alembic migration, and `alembic check` passes.
+- [ ] The unit of work **writes events to the outbox in the same transaction** as the lead.
+- [ ] A relay (`python -m app.outbox.relay`): reads unsent rows with
+      `SELECT ... FOR UPDATE SKIP LOCKED`, publishes, marks `published_at`. At first, "publish"
+      only logs the event type and id (no payload).
+- [ ] Tests (real database): a rolled-back lead leaves no outbox row; two relays running at once
+      never publish the same row twice; a row stays unsent if publishing fails.
+- [ ] A `correlation_id` is read from the `X-Request-ID` header (or created) and stored.
+
+Done when: a new lead creates exactly one outbox row, and the relay marks it as published.
+
+## Phase 4. The broker
+
+- [ ] Add `rabbitmq` (with the management UI) to `compose.yaml`, with a health check, and the
+      credentials in `.env.example`.
+- [ ] Read the current documentation of FastStream and aio-pika, and record the choice
+      (decision 6) in `README.md`.
+- [ ] Declare the topology on startup: exchange `shop.events`, queue `notifier.lead-created`
+      with its dead-letter queue.
+- [ ] The relay publishes persistent JSON messages with the documented envelope.
+- [ ] An integration test with a real broker (a CI service container or Testcontainers): a
+      published event reaches the queue.
+
+Done when: after a form submission, you see the message in the RabbitMQ management UI.
+
+## Phase 5. The notifier service
+
+- [ ] A new folder `notifier/` with its own `pyproject.toml`, `uv.lock`, Dockerfile, tests, and
+      README. It must not import code from the core.
+- [ ] Move the Telegram and SMTP adapters to it. The core no longer has notification code.
+- [ ] A consumer for `notifier.lead-created` that parses the envelope and sends the messages.
+- [ ] Its own settings (tokens and SMTP credentials move out of the core's environment).
+- [ ] Its own database for processed event ids (decision 7).
+- [ ] Add it to `compose.yaml` and to CI (lint, mypy, tests).
+
+Done when: with the core, the relay, the broker and the notifier running, a form submission
+sends a message, and stopping the notifier first only delays it.
+
+## Phase 6. Reliability
+
+- [ ] **Idempotency:** the consumer stores each processed `id` and skips duplicates. Test:
+      deliver the same event twice, expect one message.
+- [ ] **Retries with backoff** (3 attempts), then the message goes to the dead-letter queue.
+      Test with a channel that always fails.
+- [ ] **Manual acknowledgement:** ack only after the messages were sent. Test: a crash before
+      the ack means redelivery.
+- [ ] Graceful shutdown (finish the current message, then stop).
+- [ ] A health endpoint or a heartbeat for the consumer, used by `compose.yaml`.
+- [ ] A test that kills the relay between "saved" and "published": the event is still delivered
+      after it restarts.
+
+Done when: you can stop and start any one component at any time and no lead or message is
+lost.
+
+## Phase 7. Observability
+
+- [ ] The correlation id goes through: HTTP request, outbox row, event, consumer logs.
+- [ ] Structured (JSON) logs in both services, without personal data.
+- [ ] Look at the queue length and the dead-letter queue in the RabbitMQ UI, and write the
+      steps to inspect and replay a dead-lettered message in `docs/`.
+- [ ] Optional: OpenTelemetry traces across both services.
+
+Done when: from one correlation id you can find every log line for one form submission.
+
+## Phase 8. CI and end-to-end tests
+
+- [ ] CI starts the whole stack with RabbitMQ and the notifier.
+- [ ] A fake Telegram (a small HTTP server) and a fake SMTP server (for example MailHog).
+- [ ] A Playwright test: submit the form, then check that the fake SMTP server received the
+      message.
+- [ ] Contract tests for `lead.created`: the core's output matches the schema, and the notifier
+      reads the documented example.
+
+Done when: CI is green with the notifier included.
+
+## Phase 9 (optional). A second consumer
+
+- [ ] The admin `PATCH /leads/{id}` raises `lead.status_changed` through the same outbox.
+- [ ] A small `stats` service with its own database that builds counts per status from events.
+- [ ] A read-only page for it in the admin panel.
+- [ ] Review: what did the second consumer cost, compared with the first? Write it down.
+
+## Retrospective (after phase 8)
+
+Answer in writing: What was harder than expected? Which failure surprised me? Would I split
+this in a real project, and why or why not? These notes are the most useful result of the
+exercise.
