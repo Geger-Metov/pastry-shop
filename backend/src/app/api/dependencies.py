@@ -9,9 +9,11 @@ from app.core.config import Settings
 from app.domain.locale import DEFAULT_LOCALE, Locale, parse_locale
 from app.domain.repository.category import CategoryRepository
 from app.domain.repository.lead import LeadRepository
+from app.domain.repository.lead_notifier import LeadNotifier
 from app.domain.repository.product import ProductRepository
 from app.domain.repository.unit_of_work import UnitOfWork
 from app.infrastructure.database.session import get_session
+from app.infrastructure.notification.notifier import CompositeLeadNotifier, SmtpNotifier
 from app.infrastructure.persistence.repositories.category_repo import SqlCategoryRepository
 from app.infrastructure.persistence.repositories.lead_repo import SqlLeadRepository
 from app.infrastructure.persistence.repositories.product_repo import SqlProductRepository
@@ -61,6 +63,37 @@ ProductRepositoryDep = Annotated[ProductRepository, Depends(get_product_reposito
 LeadRepositoryDep = Annotated[LeadRepository, Depends(get_lead_repository)]
 UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_unit_of_work)]
 SettingsDep = Annotated[Settings, Depends(get_settings_from_app)]
+
+
+def get_lead_notifier(settings: SettingsDep) -> LeadNotifier:
+    notifiers: list[LeadNotifier] = []
+
+    if settings.telegram_bot_token and settings.telegram_chat_id:
+        ...
+    if settings.smtp_user and settings.smtp_password:
+        recipients = [
+            item.strip()
+            for item in (settings.mail_to or settings.smtp_user).split(",")
+            if item.strip()
+        ]
+        notifiers.append(
+            SmtpNotifier(
+                host=settings.smtp_host,
+                port=settings.smtp_port,
+                user=settings.smtp_user,
+                password=settings.smtp_password,
+                sender=settings.mail_from or settings.smtp_user,
+                recipients=recipients,
+            )
+        )
+
+    if len(notifiers) == 1:
+        return notifiers[0]
+
+    return CompositeLeadNotifier(notifiers)
+
+
+LeadNotifierDep = Annotated[LeadNotifier, Depends(get_lead_notifier)]
 
 
 def get_create_lead(

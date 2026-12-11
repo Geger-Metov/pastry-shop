@@ -2,7 +2,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
-# from fastapi import BackgroundTasks
 from app.domain.lead import Lead, NewLead
 from app.domain.money import Money
 from app.domain.phone import normalize_phone
