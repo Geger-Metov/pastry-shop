@@ -2,6 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
+# from fastapi import BackgroundTasks
 from app.domain.lead import Lead, NewLead
 from app.domain.money import Money
 from app.domain.phone import normalize_phone
@@ -74,4 +75,5 @@ class CreateLead:
 
         lead = await self._leads.add(new_lead)
         await self._uow.commit()  # one lead, one commit, and only after a successful add
+        # add notifier here?
         return lead
