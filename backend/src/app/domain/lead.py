@@ -67,7 +67,7 @@ class LeadAttachment:
 
 @dataclass(frozen=True, slots=True)
 class LeadCreated:
-    id: int
+    lead_id: int
     name: str
     phone: str
     email: str | None
