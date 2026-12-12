@@ -1,8 +1,10 @@
 import httpx
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.lead import Lead
 from app.infrastructure.persistence.model.lead import LeadModel
 
 VALID = {"name": "Анна", "phone": "+996555123456"}
@@ -130,3 +132,33 @@ async def test_leads_endpoint_is_in_openapi(client: httpx.AsyncClient) -> None:
     schema = (await client.get("/openapi.json")).json()
 
     assert "post" in schema["paths"]["/leads"]
+
+
+class RecordingNotifier:
+    def __init__(self) -> None:
+        self.received: list[Lead] = []
+
+    async def notify(self, lead: Lead) -> None:
+        self.received.append(lead)
+
+
+async def test_create_lead_notifies_after_the_response(
+    api_app: FastAPI, client: httpx.AsyncClient
+) -> None:
+    notifier = RecordingNotifier()
+    api_app.state.notifier = notifier  # without settings the app builds a "do nothing" notifier
+
+    response = await client.post("/leads", json=VALID)
+
+    assert response.status_code == 201
+    assert [lead.id for lead in notifier.received] == [response.json()["id"]]
+
+
+async def test_invalid_lead_is_not_notified(api_app: FastAPI, client: httpx.AsyncClient) -> None:
+    notifier = RecordingNotifier()
+    api_app.state.notifier = notifier
+
+    response = await client.post("/leads", json={"name": "Анна"})  # no phone
+
+    assert response.status_code == 422
+    assert notifier.received == []

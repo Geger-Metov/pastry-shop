@@ -8,12 +8,12 @@ Do the phases in order. Each ends with something you can run and test. Check a b
 
 ## Phase 1. A notification port inside the monolith
 
-- [ ] A `LeadNotifier` Protocol in `domain/`, with `notify(lead)`.
-- [ ] Adapters in `infrastructure/`: `TelegramNotifier` and `SmtpNotifier` (settings already
+- [x] A `LeadNotifier` Protocol in `domain/`, with `notify(lead)`.
+- [x] Adapters in `infrastructure/`: `TelegramNotifier` and `SmtpNotifier` (settings already
       exist), and a `CompositeNotifier` that calls both.
-- [ ] `CreateLead` calls the notifier **after the commit**, through FastAPI `BackgroundTasks`.
+- [x] `CreateLead` calls the notifier **after the commit**, through FastAPI `BackgroundTasks`.
       A failing notifier must never change the response (log it, do not raise).
-- [ ] Tests with a fake notifier: it is called once after a successful lead, and not called
+- [x] Tests with a fake notifier: it is called once after a successful lead, and not called
       when validation fails or the commit fails. A notifier that raises still gives 201.
 
 Done when: with real Telegram or SMTP settings, a form submission sends a message, and the

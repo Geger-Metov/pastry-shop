@@ -46,14 +46,32 @@ class FakeUnitOfWork:
         self.commits += 1
 
 
+class FakeNotifier:
+    def __init__(self, events: list[str], *, fail: bool = False) -> None:
+        self.notified: list[Lead] = []
+        self._events = events
+        self._fail = fail
+
+    async def notify(self, lead: Lead) -> None:
+        self._events.append("notify")
+        self.notified.append(lead)
+        if self._fail:
+            raise RuntimeError("channel is down")
+
+
 def make_use_case(
-    *, default_country_code: str | None = "996"
+    *, default_country_code: str | None = "996", notifier_fails: bool = False
 ) -> tuple[CreateLead, FakeLeadRepository, FakeUnitOfWork, list[str]]:
     events: list[str] = []
     repository = FakeLeadRepository(events)
     uow = FakeUnitOfWork(events)
+    notifier = FakeNotifier(events, fail=notifier_fails)
     use_case = CreateLead(
-        repository, uow, default_country_code=default_country_code, today=lambda: TODAY
+        repository,
+        uow,
+        notifier,
+        default_country_code=default_country_code,
+        today=lambda: TODAY,
     )
     return use_case, repository, uow, events
 
@@ -64,7 +82,7 @@ async def test_saves_then_commits_once() -> None:
     lead = await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
 
     assert lead.id == 1
-    assert events == ["add", "commit"]  # commit strictly after add
+    assert events == ["add", "commit", "notify"]  # notify only after commit
     assert uow.commits == 1
     assert len(repository.added) == 1
 
@@ -135,3 +153,38 @@ async def test_no_commit_if_repository_fails() -> None:
         await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
 
     assert uow.commits == 0
+
+
+async def test_notifier_receives_the_saved_lead() -> None:
+    events: list[str] = []
+    notifier = FakeNotifier(events)
+    use_case = CreateLead(
+        FakeLeadRepository(events),
+        FakeUnitOfWork(events),
+        notifier,
+        default_country_code="996",
+        today=lambda: TODAY,
+    )
+
+    lead = await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
+
+    assert notifier.notified == [lead]
+
+
+async def test_notifier_failure_does_not_break_the_result() -> None:
+    use_case, _, uow, events = make_use_case(notifier_fails=True)
+
+    lead = await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
+
+    assert lead.id == 1  # the lead is saved, the customer gets a success answer
+    assert uow.commits == 1
+    assert events == ["add", "commit", "notify"]
+
+
+async def test_invalid_lead_is_not_notified() -> None:
+    use_case, _, _, events = make_use_case()
+
+    with pytest.raises(LeadInputError):
+        await use_case.execute(CreateLeadCommand(name="Анна", phone="not a phone"))
+
+    assert "notify" not in events

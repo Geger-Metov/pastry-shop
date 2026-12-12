@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -6,7 +7,10 @@ from app.domain.lead import Lead, NewLead
 from app.domain.money import Money
 from app.domain.phone import normalize_phone
 from app.domain.repository.lead import LeadRepository
+from app.domain.repository.lead_notifier import LeadNotifier
 from app.domain.repository.unit_of_work import UnitOfWork
+
+logger = logging.getLogger(__name__)
 
 
 class LeadInputError(ValueError):
@@ -33,18 +37,20 @@ class CreateLeadCommand:
 
 
 class CreateLead:
-    """Use case "customer submits a lead": validate, normalize, save, commit."""
+    """Use case "customer submits a lead": validate, normalize, save, commit, notify."""
 
     def __init__(
         self,
         leads: LeadRepository,
         uow: UnitOfWork,
+        notifier: LeadNotifier,
         *,
         default_country_code: str | None,
         today: Callable[[], date] = date.today,  # overridden in tests
     ) -> None:
         self._leads = leads
         self._uow = uow
+        self._notifier = notifier
         self._default_country_code = default_country_code
         self._today = today
 
@@ -74,5 +80,9 @@ class CreateLead:
 
         lead = await self._leads.add(new_lead)
         await self._uow.commit()  # one lead, one commit, and only after a successful add
-        # add notifier here?
+        # The lead is already saved: a notification problem must not fail the request
+        try:
+            await self._notifier.notify(lead)
+        except Exception:
+            logger.exception("lead %s: notification failed", lead.id)
         return lead

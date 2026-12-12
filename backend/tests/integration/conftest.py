@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 import pytest_asyncio
+from fastapi import FastAPI
 from pydantic import SecretStr
 from sqlalchemy import insert, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
@@ -69,9 +70,9 @@ async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
         await transaction.rollback()
 
 
-@pytest_asyncio.fixture
-async def client(session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
-    """HTTP client for the app; the database session is the same one the test sees."""
+@pytest.fixture
+def api_app(session: AsyncSession) -> FastAPI:
+    """The application; the database session is the same one the test sees."""
     settings = Settings(
         database_url="postgresql+asyncpg://unused/unused_test",
         shop_currency="RUB",
@@ -79,12 +80,18 @@ async def client(session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
         cors_origins=[ORIGIN],
         jwt_secret=SecretStr("test-secret-" + "x" * 32),
     )
-    app = create_app(settings)
+    application = create_app(settings)
 
     async def override_session() -> AsyncIterator[AsyncSession]:
         yield session  # test data is visible to the app, and commit() commits a savepoint
 
-    app.dependency_overrides[get_session] = override_session
-    transport = httpx.ASGITransport(app=app)
+    application.dependency_overrides[get_session] = override_session
+    return application
+
+
+@pytest_asyncio.fixture
+async def client(api_app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+    """HTTP client for the app."""
+    transport = httpx.ASGITransport(app=api_app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
