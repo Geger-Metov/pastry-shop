@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.domain.event import DomainEvent, LeadCreated
+from app.domain.event import DomainEvent
 from app.domain.lead import Lead, LeadStatus, NewLead
 from app.use_cases.leads import CreateLead, CreateLeadCommand, LeadInputError
 
@@ -52,21 +52,8 @@ class FakeUnitOfWork:
         self.added_events.append(event)
 
 
-class FakeNotifier:
-    def __init__(self, events: list[str], *, fail: bool = False) -> None:
-        self.notified: list[LeadCreated] = []
-        self._events = events
-        self._fail = fail
-
-    async def notify(self, lead: LeadCreated) -> None:
-        self._events.append("notify")
-        self.notified.append(lead)
-        if self._fail:
-            raise RuntimeError("channel is down")
-
-
 def make_use_case(
-    *, default_country_code: str | None = "996", notifier_fails: bool = False
+    *, default_country_code: str | None = "996"
 ) -> tuple[CreateLead, FakeLeadRepository, FakeUnitOfWork, list[str]]:
     events: list[str] = []
     repository = FakeLeadRepository(events)
@@ -168,20 +155,11 @@ async def test_lead_created_event_is_added_before_commit() -> None:
     assert events == ["add", "add_event", "commit"]
 
 
-async def test_notifier_failure_does_not_break_the_result() -> None:
-    use_case, _, uow, events = make_use_case(notifier_fails=True)
-
-    lead = await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
-
-    assert lead.id == 1  # the lead is saved, the customer gets a success answer
-    assert uow.commits == 1
-    assert events == ["add", "add_event", "commit"]
-
-
-async def test_invalid_lead_is_not_notified() -> None:
-    use_case, _, _, events = make_use_case()
+async def test_invalid_lead_adds_no_event() -> None:
+    use_case, _, uow, events = make_use_case()
 
     with pytest.raises(LeadInputError):
         await use_case.execute(CreateLeadCommand(name="Анна", phone="not a phone"))
 
-    assert "notify" not in events
+    assert "add_events" not in events
+    assert uow.added_events == []

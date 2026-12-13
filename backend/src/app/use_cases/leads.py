@@ -1,4 +1,3 @@
-import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -9,8 +8,6 @@ from app.domain.money import Money
 from app.domain.phone import normalize_phone
 from app.domain.repository.lead import LeadRepository
 from app.domain.repository.unit_of_work import UnitOfWork
-
-logger = logging.getLogger(__name__)
 
 
 class LeadInputError(ValueError):
