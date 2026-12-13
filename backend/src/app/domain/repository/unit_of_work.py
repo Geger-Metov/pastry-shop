@@ -1,5 +1,7 @@
 from typing import Protocol
 
+from app.domain.event import DomainEvent
+
 
 class UnitOfWork(Protocol):
     """Transaction boundary. Repositories do not commit: the use case decides when the action
@@ -11,4 +13,4 @@ class UnitOfWork(Protocol):
 
     async def commit(self) -> None: ...
 
-    def add_event(self, event) -> None: ...
+    def add_event(self, event: DomainEvent) -> None: ...

@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.domain.event import DomainEvent, LeadCreated
 from app.domain.lead import Lead, LeadStatus, NewLead
 from app.use_cases.leads import CreateLead, CreateLeadCommand, LeadInputError
 
@@ -45,14 +46,16 @@ class FakeUnitOfWork:
         self._events.append("commit")
         self.commits += 1
 
+    def add_event(self, event: DomainEvent) -> None: ...
+
 
 class FakeNotifier:
     def __init__(self, events: list[str], *, fail: bool = False) -> None:
-        self.notified: list[Lead] = []
+        self.notified: list[LeadCreated] = []
         self._events = events
         self._fail = fail
 
-    async def notify(self, lead: Lead) -> None:
+    async def notify(self, lead: LeadCreated) -> None:
         self._events.append("notify")
         self.notified.append(lead)
         if self._fail:

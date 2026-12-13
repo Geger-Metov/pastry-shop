@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from app.core.config import Settings
+from app.domain.event import LeadCreated
 from app.domain.lead import Lead, LeadStatus
 from app.infrastructure.notification.composite import CompositeLeadNotifier, NullLeadNotifier
 from app.infrastructure.notification.errors import NotificationError
@@ -23,7 +24,7 @@ from app.infrastructure.notification.telegram import (
 NOW = datetime(2026, 11, 7, 12, 30, tzinfo=UTC)
 
 
-def make_lead(**overrides: object) -> Lead:
+def make_lead(**overrides: object) -> LeadCreated:
     fields: dict[str, object] = {
         "id": 7,
         "status": LeadStatus.NEW,

@@ -2,7 +2,7 @@ import logging
 
 import httpx
 
-from app.domain.lead import Lead
+from app.domain.event import LeadCreated
 from app.infrastructure.notification.errors import NotificationError
 from app.infrastructure.notification.formatting import format_text
 
@@ -30,7 +30,7 @@ class TelegramNotifier:
         self._chat_id = chat_id
         self._transport = transport
 
-    async def notify(self, lead: Lead) -> None:
+    async def notify(self, lead: LeadCreated) -> None:
         url = f"https://api.telegram.org/bot{self._bot_token}/sendMessage"
         # plain text, no parse_mode: a name like "<b>" or "*" cannot break the message
         payload = {"chat_id": self._chat_id, "text": truncate(format_text(lead))}
@@ -45,4 +45,4 @@ class TelegramNotifier:
         if response.is_error:
             # not raise_for_status(): its message contains the URL (and the token)
             raise NotificationError(f"telegram: HTTP {response.status_code}")
-        logger.info("lead %s: telegram message sent", lead.id)
+        logger.info("lead %s: telegram message sent", lead.lead_id)

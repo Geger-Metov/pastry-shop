@@ -1,7 +1,7 @@
 from typing import Protocol
 
-from app.domain.lead import Lead
+from app.domain.event import LeadCreated
 
 
 class LeadNotifier(Protocol):
-    async def notify(self, lead: Lead) -> None: ...
+    async def notify(self, lead: LeadCreated) -> None: ...

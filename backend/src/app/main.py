@@ -9,6 +9,7 @@ from app.api.errors import register_exception_handlers
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.infrastructure.database.session import create_engine, create_sessionmaker
+from app.infrastructure.event_bus import EventBus
 from app.infrastructure.notification.factory import build_notifier
 
 
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Pastry shop API", lifespan=lifespan)
     app.state.settings = settings
     app.state.notifier = build_notifier(settings)
+    app.state.bus = EventBus()
     # httpx logs every request URL at INFO, and the Telegram bot token is part of the URL
     logging.getLogger("httpx").setLevel(logging.WARNING)
 

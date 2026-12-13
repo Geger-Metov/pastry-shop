@@ -14,6 +14,7 @@ from app.domain.repository.lead_notifier import LeadNotifier
 from app.domain.repository.product import ProductRepository
 from app.domain.repository.unit_of_work import UnitOfWork
 from app.infrastructure.database.session import get_session
+from app.infrastructure.event_bus import EventBus
 from app.infrastructure.persistence.repositories.category_repo import SqlCategoryRepository
 from app.infrastructure.persistence.repositories.lead_repo import SqlLeadRepository
 from app.infrastructure.persistence.repositories.product_repo import SqlProductRepository
@@ -47,8 +48,16 @@ def get_lead_repository(session: SessionDep) -> LeadRepository:
     return SqlLeadRepository(session)
 
 
-def get_unit_of_work(session: SessionDep) -> UnitOfWork:
-    return SqlUnitOfWork(session)
+def get_bus_from_app(request: Request) -> EventBus:
+    bus: EventBus = request.app.state.bus
+    return bus
+
+
+BusDep = Annotated[EventBus, Depends(get_bus_from_app)]
+
+
+def get_unit_of_work(session: SessionDep, bus: BusDep) -> UnitOfWork:
+    return SqlUnitOfWork(session, bus)
 
 
 def get_settings_from_app(request: Request) -> Settings:

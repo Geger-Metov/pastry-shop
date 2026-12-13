@@ -2,7 +2,7 @@ import logging
 
 from fastapi import BackgroundTasks
 
-from app.domain.lead import Lead
+from app.domain.event import LeadCreated
 from app.domain.repository.lead_notifier import LeadNotifier
 
 logger = logging.getLogger(__name__)
@@ -19,12 +19,12 @@ class BackgroundLeadNotifier:
         self._background_tasks = background_tasks
         self._notifier = notifier
 
-    async def notify(self, lead: Lead) -> None:
+    async def notify(self, lead: LeadCreated) -> None:
         self._background_tasks.add_task(self._run, lead)
 
-    async def _run(self, lead: Lead) -> None:
+    async def _run(self, lead: LeadCreated) -> None:
         try:
             await self._notifier.notify(lead)
         except Exception:
             # the customer already got the answer; log the id only, not personal data
-            logger.exception("lead %s: notification failed", lead.id)
+            logger.exception("lead %s: notification failed", lead.lead_id)

@@ -17,6 +17,14 @@ repos:
   # pydantic, etc. installed (the isolated pre-commit environment cannot see them).
   # The whole package is checked at once (pass_filenames: false), so the hook runs
   # on any .py change in backend/src and backend/tests. Migrations are not checked.
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (backend)
+        language: system
+        entry: bash -c 'cd backend && uv run mypy src tests'
+        pass_filenames: false
+        files: ^backend/(src|tests)/.*\.py$
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

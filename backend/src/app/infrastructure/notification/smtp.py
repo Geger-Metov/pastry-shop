@@ -4,7 +4,7 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
-from app.domain.lead import Lead
+from app.domain.event import LeadCreated
 from app.infrastructure.notification.formatting import format_text
 
 logger = logging.getLogger(__name__)
@@ -30,16 +30,16 @@ class SmtpNotifier:
         self._sender = sender
         self._recipients = recipients
 
-    async def notify(self, lead: Lead) -> None:
+    async def notify(self, lead: LeadCreated) -> None:
         message = self._build_message(lead)
         # smtplib is blocking: in a thread, so the event loop keeps serving other requests
         await asyncio.to_thread(self._send, message)
-        logger.info("lead %s: email sent", lead.id)  # only the id, never personal data
+        logger.info("lead %s: email sent", lead.lead_id)  # only the id, never personal data
 
-    def _build_message(self, lead: Lead) -> EmailMessage:
+    def _build_message(self, lead: LeadCreated) -> EmailMessage:
         message = EmailMessage()
         # only the id goes into headers: user input in headers is a header-injection risk
-        message["Subject"] = f"New Lead #{lead.id}"
+        message["Subject"] = f"New Lead #{lead.lead_id}"
         message["From"] = self._sender
         message["To"] = ", ".join(self._recipients)
         message.set_content(format_text(lead))

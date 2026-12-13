@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from app.domain.lead import Lead
+from app.domain.event import LeadCreated
 from app.domain.repository.lead_notifier import LeadNotifier
 
 logger = logging.getLogger(__name__)
@@ -13,7 +13,7 @@ class CompositeLeadNotifier:
     def __init__(self, notifiers: list[LeadNotifier]) -> None:
         self._notifiers = notifiers
 
-    async def notify(self, lead: Lead) -> None:
+    async def notify(self, lead: LeadCreated) -> None:
         results = await asyncio.gather(
             *(notifier.notify(lead) for notifier in self._notifiers),
             return_exceptions=True,
@@ -22,7 +22,7 @@ class CompositeLeadNotifier:
             if isinstance(result, Exception):
                 logger.error(
                     "lead %s: %s failed: %s",
-                    lead.id,
+                    lead.lead_id,
                     type(notifier).__name__,
                     result,
                 )
@@ -31,5 +31,5 @@ class CompositeLeadNotifier:
 class NullLeadNotifier:
     """No channel is configured: leads are only saved to the database."""
 
-    async def notify(self, lead: Lead) -> None:
+    async def notify(self, lead: LeadCreated) -> None:
         return None

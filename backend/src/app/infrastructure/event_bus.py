@@ -1,7 +1,21 @@
+import logging
+from collections.abc import Awaitable, Callable
+
+from app.domain.event import DomainEvent
+
+logger = logging.getLogger(__name__)
+
+
 class EventBus:
     def __init__(self) -> None:
-        pass
+        self._handlers: dict[type, list[Callable[..., Awaitable[None]]]] = {}
 
-    def publish(self, event) -> None: ...
+    def subscribe(self, event_type: type, handler: Callable[..., Awaitable[None]]) -> None:
+        self._handlers[event_type].append(handler)
 
-    def subscribe(self) -> None: ...
+    async def publish(self, event: DomainEvent) -> None:
+        for handler in self._handlers[type(event)]:
+            try:
+                await handler(event)
+            except Exception:
+                logger.exception("Handler %s failed for %s", handler, event)

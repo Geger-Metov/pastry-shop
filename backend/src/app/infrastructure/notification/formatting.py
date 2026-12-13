@@ -1,15 +1,15 @@
-from app.domain.lead import Lead
+from app.domain.event import LeadCreated
 
 
-def format_message(lead: Lead) -> list[str]:
+def format_message(lead: LeadCreated) -> list[str]:
     """Text lines of a lead notification. One format for every channel (Telegram, email).
 
     Optional fields are checked with `is not None`: the API already strips text and turns blank
     values into None, and `0` is a valid budget, so a truthiness check would hide it.
     """
     lines = [
-        f"New lead #{lead.id}",
-        f"Date: {lead.created_at:%Y-%m-%d %H:%M} UTC",
+        f"New lead #{lead.lead_id}",
+        # f"Date: {lead.created_at:%Y-%m-%d %H:%M} UTC",
         f"Name: {lead.name}",
         f"Phone: {lead.phone}",
     ]
@@ -32,5 +32,5 @@ def format_message(lead: Lead) -> list[str]:
     return lines
 
 
-def format_text(lead: Lead) -> str:
+def format_text(lead: LeadCreated) -> str:
     return "\n".join(format_message(lead))

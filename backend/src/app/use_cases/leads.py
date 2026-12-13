@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
+from app.domain.event import LeadCreated
 from app.domain.lead import Lead, NewLead
 from app.domain.money import Money
 from app.domain.phone import normalize_phone
@@ -79,10 +80,24 @@ class CreateLead:
             raise LeadInputError(str(exc)) from exc
 
         lead = await self._leads.add(new_lead)
+        lead_created = LeadCreated(
+            lead_id=lead.id,
+            name=lead.name,
+            phone=lead.phone,
+            email=lead.email,
+            desired_date=lead.desired_date,
+            servings=lead.servings,
+            budget=lead.budget,
+            decor=lead.decor,
+            comment=lead.comment,
+            design_description=lead.design_description,
+        )
+        #
+        self._uow.add_event(lead_created)
         await self._uow.commit()  # one lead, one commit, and only after a successful add
         # The lead is already saved: a notification problem must not fail the request
         try:
-            await self._notifier.notify(lead)
+            await self._notifier.notify(lead_created)
         except Exception:
-            logger.exception("lead %s: notification failed", lead.id)
+            logger.exception("lead %s: notification failed", lead_created.lead_id)
         return lead
