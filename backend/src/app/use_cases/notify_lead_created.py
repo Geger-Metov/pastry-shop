@@ -2,9 +2,9 @@ from app.domain.event import LeadCreated
 from app.domain.repository.lead_notifier import LeadNotifier
 
 
-class NotifyLeadVreated:
+class NotifyLeadCreated:
     def __init__(self, notifier: LeadNotifier) -> None:
-        self.notifier = notifier
+        self._notifier = notifier
 
     async def handle(self, event: LeadCreated) -> None:
-        await self.notifier.notify(event)
+        await self._notifier.notify(event)

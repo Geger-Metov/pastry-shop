@@ -14,9 +14,9 @@ class SqlUnitOfWork:
 
     async def commit(self) -> None:
         await self._session.commit()
-        for event in self._events:
+        events, self._events = self._events, []
+        for event in events:
             await self._bus.publish(event)
-        self._events.clear()
 
     def add_event(self, event: DomainEvent) -> None:
         self._events.append(event)

@@ -2,15 +2,13 @@
 
 from typing import Annotated
 
-from fastapi import BackgroundTasks, Depends, Query, Request
+from fastapi import Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.background import BackgroundLeadNotifier
 from app.core.config import Settings
 from app.domain.locale import DEFAULT_LOCALE, Locale, parse_locale
 from app.domain.repository.category import CategoryRepository
 from app.domain.repository.lead import LeadRepository
-from app.domain.repository.lead_notifier import LeadNotifier
 from app.domain.repository.product import ProductRepository
 from app.domain.repository.unit_of_work import UnitOfWork
 from app.infrastructure.database.session import get_session
@@ -74,26 +72,14 @@ UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_unit_of_work)]
 SettingsDep = Annotated[Settings, Depends(get_settings_from_app)]
 
 
-def get_lead_notifier(request: Request, background_tasks: BackgroundTasks) -> LeadNotifier:
-    """The real notifier (built once in create_app) wrapped so it runs after the response."""
-    real: LeadNotifier = request.app.state.notifier
-    return BackgroundLeadNotifier(background_tasks, real)
-
-
-LeadNotifierDep = Annotated[LeadNotifier, Depends(get_lead_notifier)]
-
-
 def get_create_lead(
     leads: LeadRepositoryDep,
     uow: UnitOfWorkDep,
-    notifier: LeadNotifierDep,
     settings: SettingsDep,
 ) -> CreateLead:
     # leads and uow get the same session (FastAPI creates it once per request),
     # so add() and commit() run in the same transaction
-    return CreateLead(
-        leads, uow, notifier, default_country_code=settings.phone_default_country_code
-    )
+    return CreateLead(leads, uow, default_country_code=settings.phone_default_country_code)
 
 
 CreateLeadDep = Annotated[CreateLead, Depends(get_create_lead)]

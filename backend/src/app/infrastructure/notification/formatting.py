@@ -9,7 +9,6 @@ def format_message(lead: LeadCreated) -> list[str]:
     """
     lines = [
         f"New lead #{lead.lead_id}",
-        # f"Date: {lead.created_at:%Y-%m-%d %H:%M} UTC",
         f"Name: {lead.name}",
         f"Phone: {lead.phone}",
     ]

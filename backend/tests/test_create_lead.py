@@ -40,13 +40,16 @@ class FakeLeadRepository:
 class FakeUnitOfWork:
     def __init__(self, events: list[str]) -> None:
         self.commits = 0
+        self.added_events: list[DomainEvent] = []
         self._events = events
 
     async def commit(self) -> None:
         self._events.append("commit")
         self.commits += 1
 
-    def add_event(self, event: DomainEvent) -> None: ...
+    def add_event(self, event: DomainEvent) -> None:
+        self._events.append("add_event")
+        self.added_events.append(event)
 
 
 class FakeNotifier:
@@ -68,11 +71,9 @@ def make_use_case(
     events: list[str] = []
     repository = FakeLeadRepository(events)
     uow = FakeUnitOfWork(events)
-    notifier = FakeNotifier(events, fail=notifier_fails)
     use_case = CreateLead(
         repository,
         uow,
-        notifier,
         default_country_code=default_country_code,
         today=lambda: TODAY,
     )
@@ -85,7 +86,7 @@ async def test_saves_then_commits_once() -> None:
     lead = await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
 
     assert lead.id == 1
-    assert events == ["add", "commit", "notify"]  # notify only after commit
+    assert events == ["add", "add_event", "commit"]  # notify only after commit
     assert uow.commits == 1
     assert len(repository.added) == 1
 
@@ -158,20 +159,13 @@ async def test_no_commit_if_repository_fails() -> None:
     assert uow.commits == 0
 
 
-async def test_notifier_receives_the_saved_lead() -> None:
-    events: list[str] = []
-    notifier = FakeNotifier(events)
-    use_case = CreateLead(
-        FakeLeadRepository(events),
-        FakeUnitOfWork(events),
-        notifier,
-        default_country_code="996",
-        today=lambda: TODAY,
-    )
+async def test_lead_created_event_is_added_before_commit() -> None:
+    use_case, _, uow, events = make_use_case()
 
     lead = await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
 
-    assert notifier.notified == [lead]
+    assert [e.lead_id for e in uow.added_events] == [lead.id]
+    assert events == ["add", "add_event", "commit"]
 
 
 async def test_notifier_failure_does_not_break_the_result() -> None:
@@ -181,7 +175,7 @@ async def test_notifier_failure_does_not_break_the_result() -> None:
 
     assert lead.id == 1  # the lead is saved, the customer gets a success answer
     assert uow.commits == 1
-    assert events == ["add", "commit", "notify"]
+    assert events == ["add", "add_event", "commit"]
 
 
 async def test_invalid_lead_is_not_notified() -> None:

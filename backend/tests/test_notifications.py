@@ -1,15 +1,16 @@
 import json
 import logging
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from email.message import EmailMessage
+from typing import Any
 
 import httpx
 import pytest
 
 from app.core.config import Settings
 from app.domain.event import LeadCreated
-from app.domain.lead import Lead, LeadStatus
 from app.infrastructure.notification.composite import CompositeLeadNotifier, NullLeadNotifier
 from app.infrastructure.notification.errors import NotificationError
 from app.infrastructure.notification.factory import build_notifier, split_addresses
@@ -24,25 +25,22 @@ from app.infrastructure.notification.telegram import (
 NOW = datetime(2026, 11, 7, 12, 30, tzinfo=UTC)
 
 
-def make_lead(**overrides: object) -> LeadCreated:
-    fields: dict[str, object] = {
-        "id": 7,
-        "status": LeadStatus.NEW,
-        "customer_id": None,
-        "converted_order_id": None,
-        "name": "Анна",
-        "phone": "+996555123456",
-        "email": None,
-        "comment": None,
-        "desired_date": None,
-        "servings": None,
-        "budget": None,
-        "decor": None,
-        "design_description": None,
-        "created_at": NOW,
-        "updated_at": NOW,
-    }
-    return Lead(**(fields | overrides))  # type: ignore[arg-type]
+BASE = LeadCreated(
+    lead_id=7,
+    name="Анна",
+    phone="+996555123456",
+    email=None,
+    desired_date=None,
+    servings=None,
+    budget=None,
+    decor=None,
+    comment=None,
+    design_description=None,
+)
+
+
+def make_lead(**overrides: Any) -> LeadCreated:
+    return replace(BASE, **overrides)
 
 
 # --- formatting -------------------------------------------------------------------------------
@@ -51,7 +49,6 @@ def make_lead(**overrides: object) -> LeadCreated:
 def test_format_required_fields_only() -> None:
     assert format_message(make_lead()) == [
         "New lead #7",
-        "Date: 2026-11-07 12:30 UTC",
         "Name: Анна",
         "Phone: +996555123456",
     ]
@@ -68,7 +65,7 @@ def test_format_all_fields() -> None:
         design_description="Двухъярусный торт",
     )
 
-    assert format_message(lead)[4:] == [
+    assert format_message(lead)[3:] == [
         "Email: anna@example.com",
         "Comment: Без орехов",
         "Desired date: 2099-01-01",
@@ -234,7 +231,7 @@ class RecordingNotifier:
         self.calls = 0
         self._fail = fail
 
-    async def notify(self, lead: Lead) -> None:
+    async def notify(self, lead: LeadCreated) -> None:
         self.calls += 1
         if self._fail:
             raise RuntimeError("down")

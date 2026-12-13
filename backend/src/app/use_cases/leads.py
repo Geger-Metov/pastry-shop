@@ -8,7 +8,6 @@ from app.domain.lead import Lead, NewLead
 from app.domain.money import Money
 from app.domain.phone import normalize_phone
 from app.domain.repository.lead import LeadRepository
-from app.domain.repository.lead_notifier import LeadNotifier
 from app.domain.repository.unit_of_work import UnitOfWork
 
 logger = logging.getLogger(__name__)
@@ -44,14 +43,12 @@ class CreateLead:
         self,
         leads: LeadRepository,
         uow: UnitOfWork,
-        notifier: LeadNotifier,
         *,
         default_country_code: str | None,
         today: Callable[[], date] = date.today,  # overridden in tests
     ) -> None:
         self._leads = leads
         self._uow = uow
-        self._notifier = notifier
         self._default_country_code = default_country_code
         self._today = today
 
@@ -92,12 +89,7 @@ class CreateLead:
             comment=lead.comment,
             design_description=lead.design_description,
         )
-        #
+        # events are published by the unit of work after a successful commit
         self._uow.add_event(lead_created)
         await self._uow.commit()  # one lead, one commit, and only after a successful add
-        # The lead is already saved: a notification problem must not fail the request
-        try:
-            await self._notifier.notify(lead_created)
-        except Exception:
-            logger.exception("lead %s: notification failed", lead_created.lead_id)
         return lead
