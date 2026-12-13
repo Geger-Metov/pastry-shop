@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.lead import Lead
+from app.domain.event import LeadCreated
 from app.infrastructure.persistence.model.lead import LeadModel
 
 VALID = {"name": "Анна", "phone": "+996555123456"}
@@ -134,31 +134,31 @@ async def test_leads_endpoint_is_in_openapi(client: httpx.AsyncClient) -> None:
     assert "post" in schema["paths"]["/leads"]
 
 
-class RecordingNotifier:
-    def __init__(self) -> None:
-        self.received: list[Lead] = []
+@pytest.fixture
+def received_events(api_app: FastAPI) -> list[LeadCreated]:
+    """Every LeadCreated that the app publishes during the test."""
+    events: list[LeadCreated] = []
 
-    async def notify(self, lead: Lead) -> None:
-        self.received.append(lead)
+    async def record(event: LeadCreated) -> None:
+        events.append(event)
+
+    api_app.state.bus.subscribe(LeadCreated, record)
+    return events
 
 
-async def test_create_lead_notifies_after_the_response(
-    api_app: FastAPI, client: httpx.AsyncClient
+async def test_create_lead_publishes_lead_created(
+    client: httpx.AsyncClient, received_events: list[LeadCreated]
 ) -> None:
-    notifier = RecordingNotifier()
-    api_app.state.notifier = notifier  # without settings the app builds a "do nothing" notifier
-
     response = await client.post("/leads", json=VALID)
 
     assert response.status_code == 201
-    assert [lead.id for lead in notifier.received] == [response.json()["id"]]
+    assert [event.lead_id for event in received_events] == [response.json()["id"]]
 
 
-async def test_invalid_lead_is_not_notified(api_app: FastAPI, client: httpx.AsyncClient) -> None:
-    notifier = RecordingNotifier()
-    api_app.state.notifier = notifier
-
+async def test_invalid_lead_publishes_nothing(
+    client: httpx.AsyncClient, received_events: list[LeadCreated]
+) -> None:
     response = await client.post("/leads", json={"name": "Анна"})  # no phone
 
     assert response.status_code == 422
-    assert notifier.received == []
+    assert received_events == []
