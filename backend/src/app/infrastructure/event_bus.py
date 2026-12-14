@@ -12,7 +12,6 @@ class EventBus:
 
     def subscribe(self, event_type: type, handler: Callable[..., Awaitable[None]]) -> None:
         self._handlers.setdefault(event_type, []).append(handler)
-        # TODO: add create_task()
 
     async def publish(self, event: DomainEvent) -> None:
         for handler in self._handlers.get(type(event), []):

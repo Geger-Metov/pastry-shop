@@ -21,7 +21,7 @@ tests pass.
 
 ## Phase 2. Domain events in one process
 
-- [ ] A frozen dataclass `LeadCreated` (see `events.md` for the fields).
+- [x] A frozen dataclass `LeadCreated` (see `events.md` for the fields).
 - [ ] The unit of work collects events raised by use cases; after a successful commit it hands
       them to an in-process event bus.
 - [ ] The notifier becomes a **subscriber** of `LeadCreated`; `CreateLead` no longer knows the
