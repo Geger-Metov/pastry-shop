@@ -1,4 +1,4 @@
-"""empty message
+"""add outbox_event
 
 Revision ID: 18de1df5f996
 Revises: 184b7e70cc53

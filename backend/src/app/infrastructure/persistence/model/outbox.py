@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database.base import Base, CreatedAt
-from app.infrastructure.database.types import JsonValue
+from app.infrastructure.json_type import JsonValue
 
 
 class OutboxEventModel(Base):

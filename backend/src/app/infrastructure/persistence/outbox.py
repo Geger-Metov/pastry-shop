@@ -6,5 +6,7 @@ from app.infrastructure.persistence.model.outbox import OutboxEventModel
 
 
 def to_outbox_event(event: DomainEvent, correlation_id: UUID | None) -> OutboxEventModel:
-    type, version, payload = serialize(event)
-    return OutboxEventModel(type=type, version=version, payload=payload)
+    type_, version, payload = serialize(event)
+    return OutboxEventModel(
+        type=type_, version=version, payload=payload, correlation_id=correlation_id
+    )
