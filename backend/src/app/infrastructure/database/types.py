@@ -7,6 +7,8 @@ from sqlalchemy import CheckConstraint, Enum
 from app.domain.email import EMAIL_REGEX
 from app.domain.phone import E164_REGEX
 
+type JsonValue = str | int | float | bool | list[JsonValue] | dict[str, JsonValue] | None
+
 
 def str_enum[E: StrEnum](enum_cls: type[E], length: int = 20) -> Enum:
     """A varchar column whose values come from a domain StrEnum. WITHOUT its own CHECK.

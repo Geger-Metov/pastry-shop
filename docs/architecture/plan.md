@@ -21,14 +21,27 @@ tests pass.
 
 ## Phase 2. Domain events in one process
 
-- [x] A frozen dataclass `LeadCreated` (see `events.md` for the fields).
-- [ ] The unit of work collects events raised by use cases; after a successful commit it hands
-      them to an in-process event bus.
-- [ ] The notifier becomes a **subscriber** of `LeadCreated`; `CreateLead` no longer knows the
-      notifier.
-- [ ] Tests: the event is raised on success only; a subscriber failure does not affect the lead.
+- [x] A frozen dataclass `LeadCreated` (`domain/event.py`; see `events.md` for the fields).
+- [x] The unit of work collects events raised by use cases (`add_event`); after a successful
+      commit it hands them to an in-process event bus (`infrastructure/event_bus.py`).
+- [x] The notifier becomes a **subscriber** of `LeadCreated` (`use_cases/notify_lead_created.py`,
+      wired in `create_app`); `CreateLead` no longer knows the notifier.
+- [x] Tests: the event is raised on success only; a subscriber failure does not affect the lead.
 
 Done when: behavior is the same as phase 1, but `CreateLead` only raises an event.
+
+Implementation notes:
+
+- The slow handler is wrapped with `in_background` (`infrastructure/background.py`), so the HTTP
+  response does not wait for SMTP or Telegram. The wrapper keeps a reference to every task and
+  logs errors itself, because nobody awaits the task.
+- The bus logs only the handler name and the event class, never the event data (it contains a
+  name and a phone number).
+- Known weakness: a background task that is still running when the server stops is lost. The
+  outbox (phase 3) removes this.
+- Tests: `test_event_bus.py`, `test_unit_of_work.py`, `test_notify_lead_created.py`,
+  `test_background.py`, `test_event_wiring.py` (POST /leads reaches the notifier, no database),
+  and the two integration tests in `tests/integration/test_leads_api.py`.
 
 ## Phase 3. The outbox
 

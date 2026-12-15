@@ -11,6 +11,7 @@ from app.infrastructure.persistence.model.order import (
     OrderModel,
     OrderStatusHistoryModel,
 )
+from app.infrastructure.persistence.model.outbox import OutboxEventModel
 from app.infrastructure.persistence.model.payment import PaymentModel
 from app.infrastructure.persistence.model.portfolio import (
     PortfolioItemModel,
@@ -38,6 +39,7 @@ __all__ = [
     "OrderItemModel",
     "OrderModel",
     "OrderStatusHistoryModel",
+    "OutboxEventModel",
     "PaymentModel",
     "PortfolioItemModel",
     "PortfolioItemTranslationModel",

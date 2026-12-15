@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.event import DomainEvent
 from app.infrastructure.event_bus import EventBus
+from app.infrastructure.persistence.outbox import to_outbox_event
 
 
 class SqlUnitOfWork:
@@ -13,6 +14,8 @@ class SqlUnitOfWork:
         self._events: list[DomainEvent] = []
 
     async def commit(self) -> None:
+        for event in self._events:
+            self._session.add(to_outbox_event(event, None))
         await self._session.commit()
         events, self._events = self._events, []
         for event in events:

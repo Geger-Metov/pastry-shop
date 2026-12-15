@@ -2,7 +2,7 @@
 -- Pastry shop: database schema (PostgreSQL 18)
 --
 -- Conventions
---   * PK            : bigint GENERATED ALWAYS AS IDENTITY
+--   * PK            : bigint GENERATED ALWAYS AS IDENTITY (exception: outbox_event, uuid)
 --   * time          : timestamptz (stored in UTC, shown in Asia/Bishkek)
 --   * money         : numeric(10, 2); the currency is orders.currency (ISO 4217, a snapshot at
 --                     the time of the order), one per shop, taken from the application
@@ -311,6 +311,27 @@ CREATE TABLE review (
 CREATE INDEX review_product_published_idx ON review (product_id) WHERE is_published;
 CREATE INDEX review_customer_id_idx       ON review (customer_id);
 CREATE INDEX review_order_id_idx          ON review (order_id);
+
+
+-- =============================================================================
+-- Technical tables
+-- =============================================================================
+
+-- Outbox: an event is written in the SAME transaction as the business change (for example a
+-- new lead). A separate relay process reads the unsent rows, publishes them to the broker
+-- and sets published_at. See docs/architecture/.
+CREATE TABLE outbox_event (
+    id             uuid         PRIMARY KEY,            -- created by the application, also the message id
+    type           varchar(100) NOT NULL,               -- what happened: '<entity>.<fact>', e.g. 'lead.created'
+    version        integer      NOT NULL CHECK (version > 0),  -- the shape of payload for this type
+    payload        jsonb        NOT NULL,               -- the event data (no Decimal or date objects: strings)
+    occurred_at    timestamptz  NOT NULL DEFAULT now(), -- when it happened (not when it was sent)
+    correlation_id uuid,                                -- the HTTP request that caused it; NULL if none
+    published_at   timestamptz,                         -- NULL until the relay has sent it
+    attempts       integer      NOT NULL DEFAULT 0 CHECK (attempts >= 0)  -- publish attempts so far
+);
+-- The relay only reads unsent rows, oldest first: a partial index stays small.
+CREATE INDEX outbox_event_unpublished_idx ON outbox_event (occurred_at) WHERE published_at IS NULL;
 
 
 -- =============================================================================

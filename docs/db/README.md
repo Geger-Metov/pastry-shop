@@ -30,6 +30,9 @@ erDiagram
     product |o--o{ review : ""
 ```
 
+`outbox_event` has no foreign keys on purpose: it is a technical table for events, not part of
+the shop model (see [Outbox](#outbox)).
+
 ## What changed since the first draft
 
 **Mistakes fixed**
@@ -70,6 +73,30 @@ erDiagram
   in the schema or the code.
 - `lead.desired_date` / `servings` / `budget`.
 
+## Outbox
+
+`outbox_event` is the first technical table. When the application saves a lead, it also writes
+a `lead.created` row here **in the same transaction**. A separate relay process reads the rows
+with `published_at IS NULL` and sends them to the broker. This way an event is never lost and
+never sent for data that was rolled back (see `docs/architecture/`).
+
+| Column            | Meaning                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `id` (uuid)       | One id per event. Created by the application; consumers use it to skip duplicates.         |
+| `type`            | What happened, `<entity>.<fact>` in the past tense (`lead.created`). Also the routing key. |
+| `version`         | The version of the `payload` shape for this `type`, starting at 1.                         |
+| `payload` (jsonb) | The event data. Only JSON types: money and dates are strings.                              |
+| `occurred_at`     | When the event happened. Not the same as `published_at`.                                   |
+| `correlation_id`  | The id of the HTTP request that caused the event (for logs). `NULL` if there was none.     |
+| `published_at`    | `NULL` until the relay has sent the event.                                                 |
+| `attempts`        | How many times the relay tried to publish this row.                                        |
+
+- The primary key is a `uuid`, not an identity `bigint`: the id is part of the message and must
+  be known before the insert, and it is not guessable.
+- The partial index `outbox_event_unpublished_idx` covers only unsent rows, so it stays small
+  while the table grows.
+- Sent rows are deleted (or archived) later by a cleanup job; this is not decided yet.
+
 ## Deliberately NOT included (yet)
 
 - `promotion` / promo codes: after the MVP.
@@ -85,5 +112,7 @@ erDiagram
 - `orders.total_amount` = the sum of `quantity * price_at_order` + `delivery.cost`.
 - A row is written to `order_status_history` when an order is created and on every status change.
 - Allowed status transitions: `Order.allowed_next_statuses()`.
+- An `outbox_event` row is written in the same transaction as the change it describes, and never
+  separately.
 
 ## Migrations (Alembic)
