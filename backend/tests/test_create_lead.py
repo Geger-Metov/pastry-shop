@@ -144,6 +144,7 @@ async def test_no_commit_if_repository_fails() -> None:
         await use_case.execute(CreateLeadCommand(name="Анна", phone="+996555123456"))
 
     assert uow.commits == 0
+    assert uow.added_events == []  # nothing is announced if saving failed
 
 
 async def test_lead_created_event_is_added_before_commit() -> None:
@@ -161,5 +162,5 @@ async def test_invalid_lead_adds_no_event() -> None:
     with pytest.raises(LeadInputError):
         await use_case.execute(CreateLeadCommand(name="Анна", phone="not a phone"))
 
-    assert "add_events" not in events
+    assert "add_event" not in events
     assert uow.added_events == []

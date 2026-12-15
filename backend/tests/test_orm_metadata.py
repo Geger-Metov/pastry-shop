@@ -12,7 +12,7 @@ TABLES = sorted(Base.metadata.tables.values(), key=lambda t: t.name)
 
 
 def test_all_tables_registered() -> None:
-    assert len(TABLES) == 21
+    assert len(TABLES) == 22
 
 
 @pytest.mark.parametrize("table", TABLES, ids=lambda t: t.name)
