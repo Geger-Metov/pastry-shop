@@ -4,6 +4,7 @@ import pytest
 
 from app.domain.event import LeadCreated
 from app.infrastructure.event_bus import EventBus
+from app.infrastructure.persistence.model.outbox import OutboxEventModel
 from app.infrastructure.persistence.repositories.unit_of_work_repo import SqlUnitOfWork
 from tests.helpers import make_lead_created
 
@@ -12,11 +13,16 @@ if TYPE_CHECKING:
 
 
 class FakeSession:
-    """Only what SqlUnitOfWork uses: commit()."""
+    """Only what SqlUnitOfWork uses: add() and commit()."""
 
     def __init__(self, log: list[str], *, fail: bool = False) -> None:
         self._log = log
         self._fail = fail
+        self.added: list[object] = []
+
+    def add(self, row: object) -> None:
+        self._log.append("add")
+        self.added.append(row)
 
     async def commit(self) -> None:
         self._log.append("commit")
@@ -27,6 +33,13 @@ class FakeSession:
 def make_uow(
     log: list[str], *, commit_fails: bool = False
 ) -> tuple[SqlUnitOfWork, list[LeadCreated]]:
+    uow, published, _ = make_uow_with_session(log, commit_fails=commit_fails)
+    return uow, published
+
+
+def make_uow_with_session(
+    log: list[str], *, commit_fails: bool = False
+) -> tuple[SqlUnitOfWork, list[LeadCreated], FakeSession]:
     published: list[LeadCreated] = []
 
     async def record(event: LeadCreated) -> None:
@@ -35,8 +48,8 @@ def make_uow(
 
     bus = EventBus()
     bus.subscribe(LeadCreated, record)
-    session = cast("AsyncSession", FakeSession(log, fail=commit_fails))
-    return SqlUnitOfWork(session, bus), published
+    session = FakeSession(log, fail=commit_fails)
+    return SqlUnitOfWork(cast("AsyncSession", session), bus), published, session
 
 
 async def test_events_are_published_after_the_commit() -> None:
@@ -49,8 +62,21 @@ async def test_events_are_published_after_the_commit() -> None:
 
     await uow.commit()
 
-    assert log == ["commit", "publish"]
+    assert log == ["add", "commit", "publish"]  # the outbox row is saved with the commit
     assert published == [event]
+
+
+async def test_outbox_row_is_added_for_the_event() -> None:
+    uow, _, session = make_uow_with_session([])
+    uow.add_event(make_lead_created(lead_id=42))
+
+    await uow.commit()
+
+    (row,) = session.added
+    assert isinstance(row, OutboxEventModel)
+    assert row.type == "lead.created"
+    assert row.version == 1
+    assert row.payload["lead_id"] == 42
 
 
 async def test_nothing_is_published_if_the_commit_fails() -> None:
@@ -62,7 +88,7 @@ async def test_nothing_is_published_if_the_commit_fails() -> None:
         await uow.commit()
 
     assert published == []
-    assert log == ["commit"]
+    assert log == ["add", "commit"]
 
 
 async def test_events_are_not_published_twice() -> None:

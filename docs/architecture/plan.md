@@ -45,10 +45,10 @@ Implementation notes:
 
 ## Phase 3. The outbox
 
-- [ ] Table `outbox_event`: `id` (uuid), `type`, `version`, `payload` (jsonb), `occurred_at`,
+- [x] Table `outbox_event`: `id` (uuid), `type`, `version`, `payload` (jsonb), `occurred_at`,
       `correlation_id`, `published_at` (null until sent), `attempts`. An index on unsent rows.
       Alembic migration, and `alembic check` passes.
-- [ ] The unit of work **writes events to the outbox in the same transaction** as the lead.
+- [x] The unit of work **writes events to the outbox in the same transaction** as the lead.
 - [ ] A relay (`python -m app.outbox.relay`): reads unsent rows with
       `SELECT ... FOR UPDATE SKIP LOCKED`, publishes, marks `published_at`. At first, "publish"
       only logs the event type and id (no payload).
@@ -57,6 +57,16 @@ Implementation notes:
 - [ ] A `correlation_id` is read from the `X-Request-ID` header (or created) and stored.
 
 Done when: a new lead creates exactly one outbox row, and the relay marks it as published.
+
+Progress notes:
+
+- Done and tested (real database): one `POST /leads` writes exactly one row; an invalid lead
+  writes none; if the row cannot be written, the lead is not saved either.
+- `serialize(event)` (`infrastructure/events/serialization.py`) is a `match` over the event
+  types, so mypy reports a missing case when a new event is added. Money and dates become
+  strings; a contract test compares the payload fields with `events.md`.
+- The in-process bus still delivers the notification after commit. When the broker consumer
+  works (phase 5), remove that subscription, or the owner gets two messages.
 
 ## Phase 4. The broker
 
