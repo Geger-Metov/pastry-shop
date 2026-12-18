@@ -1,5 +1,7 @@
 """The outbox rows are written in the same transaction as the lead."""
 
+from uuid import uuid4
+
 import httpx
 import pytest
 from fastapi import FastAPI
@@ -66,3 +68,19 @@ async def test_lead_is_not_saved_if_the_outbox_row_cannot_be_written(
 
     assert await count(session, LeadModel) == 0
     assert await count(session, OutboxEventModel) == 0
+
+
+async def test_outbox_row_gets_the_request_id(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    request_id = uuid4()
+
+    response = await client.post(
+        "/leads",
+        json={"name": "Анна", "phone": "+996555123456"},
+        headers={"X-Request-ID": str(request_id)},
+    )
+
+    assert response.headers["X-Request-ID"] == str(request_id)
+    (row,) = (await session.execute(select(OutboxEventModel))).scalars().all()
+    assert row.correlation_id == request_id

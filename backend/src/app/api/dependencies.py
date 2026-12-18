@@ -54,8 +54,9 @@ def get_bus_from_app(request: Request) -> EventBus:
 BusDep = Annotated[EventBus, Depends(get_bus_from_app)]
 
 
-def get_unit_of_work(session: SessionDep, bus: BusDep) -> UnitOfWork:
-    return SqlUnitOfWork(session, bus)
+def get_unit_of_work(session: SessionDep, bus: BusDep, request: Request) -> UnitOfWork:
+    # set by correlation_id_middleware for every request
+    return SqlUnitOfWork(session, bus, request.state.correlation_id)
 
 
 def get_settings_from_app(request: Request) -> Settings:

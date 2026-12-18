@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import register_exception_handlers
+from app.api.middleware import correlation_id_middleware
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.domain.event import LeadCreated
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET"],
         allow_headers=["*"],
     )
+    app.middleware("http")(correlation_id_middleware)
 
     app.include_router(api_router)
     register_exception_handlers(app)
