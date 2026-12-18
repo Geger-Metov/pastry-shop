@@ -49,16 +49,27 @@ Implementation notes:
       `correlation_id`, `published_at` (null until sent), `attempts`. An index on unsent rows.
       Alembic migration, and `alembic check` passes.
 - [x] The unit of work **writes events to the outbox in the same transaction** as the lead.
-- [ ] A relay (`python -m app.outbox.relay`): reads unsent rows with
+- [x] A relay (`python -m app.outbox.relay`): reads unsent rows with
       `SELECT ... FOR UPDATE SKIP LOCKED`, publishes, marks `published_at`. At first, "publish"
       only logs the event type and id (no payload).
-- [ ] Tests (real database): a rolled-back lead leaves no outbox row; two relays running at once
+- [x] Tests (real database): a rolled-back lead leaves no outbox row; two relays running at once
       never publish the same row twice; a row stays unsent if publishing fails.
-- [ ] A `correlation_id` is read from the `X-Request-ID` header (or created) and stored.
+- [x] A `correlation_id` is read from the `X-Request-ID` header (or created) and stored.
 
 Done when: a new lead creates exactly one outbox row, and the relay marks it as published.
 
 Progress notes:
+
+- The relay (`app/outbox/relay.py`) takes a batch of unsent rows with `FOR UPDATE SKIP LOCKED`,
+  publishes each one, and marks it in one transaction. Delivery is **at least once**: a crash
+  between publishing and committing publishes the row again, so consumers must skip duplicate ids.
+- `FOR UPDATE` prevents two relays from taking the same row; `SKIP LOCKED` lets the second
+  relay take other rows instead of waiting. Both are tested with a real database.
+- The loop sleeps `poll_interval` (1 second) only when a batch was not full, wakes up at once on
+  SIGTERM/SIGINT, and survives database errors. A test starts the real process and checks the
+  log line and a clean exit.
+- `X-Request-ID` is accepted only if it is a valid UUID (otherwise a new one is made), stored in
+  the outbox row, and returned in the response header.
 
 - Done and tested (real database): one `POST /leads` writes exactly one row; an invalid lead
   writes none; if the row cannot be written, the lead is not saved either.

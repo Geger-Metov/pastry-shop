@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING, cast
+from uuid import uuid4
 
 import pytest
 
@@ -77,6 +78,30 @@ async def test_outbox_row_is_added_for_the_event() -> None:
     assert row.type == "lead.created"
     assert row.version == 1
     assert row.payload["lead_id"] == 42
+
+
+async def test_outbox_row_gets_the_correlation_id() -> None:
+    correlation_id = uuid4()
+    session = FakeSession([])
+    uow = SqlUnitOfWork(cast("AsyncSession", session), EventBus(), correlation_id)
+    uow.add_event(make_lead_created())
+
+    await uow.commit()
+
+    (row,) = session.added
+    assert isinstance(row, OutboxEventModel)
+    assert row.correlation_id == correlation_id
+
+
+async def test_outbox_row_without_a_correlation_id_has_none() -> None:
+    uow, _, session = make_uow_with_session([])
+    uow.add_event(make_lead_created())
+
+    await uow.commit()
+
+    (row,) = session.added
+    assert isinstance(row, OutboxEventModel)
+    assert row.correlation_id is None
 
 
 async def test_nothing_is_published_if_the_commit_fails() -> None:
