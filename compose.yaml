@@ -16,6 +16,18 @@ services:
     ports:
       - "127.0.0.1:5432:5432" # for local tools only (DBeaver, etc.)
 
+  broker:
+    image: rabbitmq:4.4-management-alpine
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER:?set RABBITMQ_USER in .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_USER in .env}
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+    ports:
+      -
+      -
+
   # One-off container: applies migrations and exits
   migrate:
     build: ./backend
@@ -88,3 +100,4 @@ services:
 
 volumes:
   postgres_data:
+  rabbitmq_data:
