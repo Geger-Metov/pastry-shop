@@ -23,6 +23,6 @@ async def declare_topology(broker: RabbitBroker) -> None:
     """Create the exchange, the queues and the binding. Safe to call many times."""
     await broker.connect()
     exchange = await broker.declare_exchange(EVENTS_EXCHANGE)
-    await broker.declare_queue(NOTIFIER_QUEUE_DEF)
+    await broker.declare_queue(NOTIFIER_DEAD_LETTERS)
     queue = await broker.declare_queue(NOTIFIER_QUEUE_DEF)
     await queue.bind(exchange, LEAD_CREATED_KEY)

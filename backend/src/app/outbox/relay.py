@@ -87,19 +87,17 @@ async def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s"
     )  # without this the INFO lines of the relay are not shown
+    broker_settings = get_broker_settings()
     engine = create_engine(get_database_settings().database_url)  # pool_pre_ping: long-running
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
 
-    broker_settings = get_broker_settings()
-    broker = RabbitBroker(broker_settings.rabbitmq_url.get_secret_value())
-    async with broker:
-        await declare_topology(broker)
-
     for sig in (SIGINT, SIGTERM):
         loop.add_signal_handler(sig, stop.set)  # Docker sends SIGTERM to stop a container
     try:
-        await run(create_sessionmaker(engine), RabbitMQPublisher(), stop)
+        async with RabbitBroker(broker_settings.rabbitmq_url.get_secret_value()) as broker:
+            await declare_topology(broker)
+            await run(create_sessionmaker(engine), RabbitMQPublisher(broker), stop)
     finally:
         await engine.dispose()
 
