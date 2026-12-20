@@ -14,6 +14,12 @@ class DatabaseSettings(BaseSettings):
     database_url: str
 
 
+class BrokerSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env.local", env_ignore_empty=True, extra="ignore")
+
+    rabbitmq_url: SecretStr
+
+
 class Settings(DatabaseSettings):
     """Application settings. Values come from environment variables."""
 
@@ -55,6 +61,11 @@ class Settings(DatabaseSettings):
 @lru_cache
 def get_database_settings() -> DatabaseSettings:
     return DatabaseSettings()  # type: ignore[call-arg]
+
+
+@lru_cache
+def get_broker_settings() -> BrokerSettings:
+    return BrokerSettings()  # type: ignore[call-arg]
 
 
 @lru_cache

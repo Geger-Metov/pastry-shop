@@ -11,13 +11,16 @@ import logging
 from datetime import UTC, datetime
 from signal import SIGINT, SIGTERM
 
+from faststream.rabbit import RabbitBroker
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import get_database_settings
+from app.core.config import get_broker_settings, get_database_settings
 from app.infrastructure.database.session import create_engine, create_sessionmaker
 from app.infrastructure.persistence.model import OutboxEventModel
-from app.outbox.publisher import EventPublisher, LoggingPublisher
+from app.outbox.publisher import EventPublisher
+from app.outbox.rabbitmq import RabbitMQPublisher
+from app.outbox.topology import declare_topology
 
 logger = logging.getLogger(__name__)
 
@@ -88,10 +91,15 @@ async def main() -> None:
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
 
+    broker_settings = get_broker_settings()
+    broker = RabbitBroker(broker_settings.rabbitmq_url.get_secret_value())
+    async with broker:
+        await declare_topology(broker)
+
     for sig in (SIGINT, SIGTERM):
         loop.add_signal_handler(sig, stop.set)  # Docker sends SIGTERM to stop a container
     try:
-        await run(create_sessionmaker(engine), LoggingPublisher(), stop)
+        await run(create_sessionmaker(engine), RabbitMQPublisher(), stop)
     finally:
         await engine.dispose()
 
