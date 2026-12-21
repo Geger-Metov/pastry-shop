@@ -1,0 +1,101 @@
+[project]
+name = "notifier"
+version = "0.1.0"
+description = "pastry shop notifier service"
+readme = "README.md"
+authors = [
+    { name = "Geger-Metov", email = "205748080+Geger-Metov@users.noreply.github.com" },
+]
+requires-python = ">=3.12"
+dependencies = [
+    "faststream[rabbit]>=0.7.9",
+    "pydantic-settings>=2.16.4",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+]
+
+[project.scripts]
+notifier = "notifier:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+# asyncpg connections are bound to an event loop: one loop for the whole test session,
+# otherwise the engine fixture (scope=session) and the tests end up in different loops
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "ASYNC",
+    "RUF",
+    "PT",
+    "C4",
+    "DTZ",
+    "PERF",
+    "TC",
+]
+# RUF001-003: Cyrillic in comments and strings is intentional (some texts are Russian)
+# PT011: pytest.raises(ValueError) without match is a habit of this project: tests check the error types
+ignore = ["RUF001", "RUF002", "RUF003", "PT011"]
+
+[tool.mypy]
+python_version = "3.15"
+
+# Strict mode (recommended for new projects)
+strict = true
+
+# Ignore errors in third-party libraries that have no type information
+ignore_missing_imports = true
+
+# Tests may have functions without type annotations
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+[tool.coverage.run]
+# Measure only the application code (migrations are outside src, tests are not counted)
+source = ["src/notifier"]
+# Branches: an `if` line can run while one of its sides never does
+branch = true
+# SQLAlchemy async runs on greenlets: without this, lines after an `await` are not counted
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+show_missing = true
+# the table lists only files that have something to improve
+skip_covered = true
+# Lines that do not need to be covered by tests
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+# We will turn the threshold on after the first report: set a number a little below the
+# current coverage and raise it over time, for example:
+# fail_under = 85
+
+[tool.coverage.html]
+directory = "htmlcov"
