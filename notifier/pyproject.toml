@@ -7,10 +7,7 @@ authors = [
     { name = "Geger-Metov", email = "205748080+Geger-Metov@users.noreply.github.com" },
 ]
 requires-python = ">=3.12"
-dependencies = [
-    "faststream[rabbit]>=0.7.9",
-    "pydantic-settings>=2.16.4",
-]
+dependencies = ["faststream[rabbit]>=0.7.9", "pydantic-settings>=2.16.4"]
 
 [dependency-groups]
 dev = [
@@ -20,9 +17,6 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
 ]
-
-[project.scripts]
-notifier = "notifier:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
