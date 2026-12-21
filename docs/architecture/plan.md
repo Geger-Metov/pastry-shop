@@ -81,14 +81,14 @@ Progress notes:
 
 ## Phase 4. The broker
 
-- [ ] Add `rabbitmq` (with the management UI) to `compose.yaml`, with a health check, and the
+- [x] Add `rabbitmq` (with the management UI) to `compose.yaml`, with a health check, and the
       credentials in `.env.example`.
-- [ ] Read the current documentation of FastStream and aio-pika, and record the choice
+- [x] Read the current documentation of FastStream and aio-pika, and record the choice
       (decision 6) in `README.md`.
-- [ ] Declare the topology on startup: exchange `shop.events`, queue `notifier.lead-created`
+- [x] Declare the topology on startup: exchange `shop.events`, queue `notifier.lead-created`
       with its dead-letter queue.
-- [ ] The relay publishes persistent JSON messages with the documented envelope.
-- [ ] An integration test with a real broker (a CI service container or Testcontainers): a
+- [x] The relay publishes persistent JSON messages with the documented envelope.
+- [x] An integration test with a real broker (a CI service container or Testcontainers): a
       published event reaches the queue.
 
 Done when: after a form submission, you see the message in the RabbitMQ management UI.

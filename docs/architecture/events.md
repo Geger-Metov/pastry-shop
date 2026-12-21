@@ -32,9 +32,29 @@ Every event has the same outer shape:
 | `id`             | A UUID created once per event. Consumers use it to skip duplicates.   |
 | `type`           | What happened, in the past tense: `<entity>.<fact>`.                  |
 | `version`        | The version of the `data` shape for this `type`, starting at 1.       |
-| `occurred_at`    | When it happened (UTC, ISO 8601).                                     |
+| `occurred_at`    | When it happened (UTC, ISO 8601, ends with `Z`).                      |
 | `correlation_id` | Copied from the HTTP request that caused the event; used in the logs. |
 | `data`           | The payload, described per event below.                               |
+
+## Delivery details
+
+How the relay (`app/outbox/rabbitmq.py`) sends an event. These points were checked against a
+real RabbitMQ (`tests/integration/test_rabbitmq.py`).
+
+- The AMQP `message_id` is the event `id`, and the routing key is the event `type`.
+- **The `correlation_id` in the body is the one to use.** The AMQP property of the same name
+  is filled with a generated value when the event has no correlation id, so do not read it.
+- Messages are published with `mandatory` and publisher confirms. If **no queue** matches the
+  routing key, RabbitMQ returns the message instead of storing it, and `publish()` does _not_
+  raise: it returns a `Basic.Return` (reason `NO_ROUTE`). The relay turns this into a
+  `PublishError`, so the outbox row stays unsent and is tried again.
+- A message that a consumer rejects without requeue goes to `<queue>.dlq`. The main queue
+  sends it through the default exchange (`x-dead-letter-exchange` is empty,
+  `x-dead-letter-routing-key` is the name of the dead-letter queue). The move is asynchronous:
+  it can take a moment.
+- The relay declares the exchange and the queues at startup (they are created if missing and
+  left alone if they exist with the same settings). Changing a setting of an existing queue
+  needs the queue to be deleted first, because RabbitMQ refuses to redeclare it.
 
 ## Event catalog
 

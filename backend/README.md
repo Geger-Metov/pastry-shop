@@ -27,6 +27,16 @@ The schema is created from the ORM metadata. Every test runs inside a transactio
 that is rolled back, so tests do not affect each other. Without `TEST_DATABASE_URL`
 the integration tests are skipped.
 
+The tests of the RabbitMQ publisher and of the relay process also need a broker:
+
+```bash
+TEST_RABBITMQ_URL=amqp://USER:PASSWORD@localhost:5672/ \
+TEST_DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/pastry_test uv run pytest
+```
+
+Without `TEST_RABBITMQ_URL` these tests are skipped. They create and **empty** the real queue
+`notifier.lead-created` and its dead-letter queue, so use a broker that holds no real events.
+
 ## Run the API
 
 ```bash

@@ -37,9 +37,24 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4.4-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: test
+          RABBITMQ_DEFAULT_PASS: test
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 30s
     env:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/app_test
       TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/app_test
+      # a throw-away broker of this job: not a secret. Without it the broker tests are skipped.
+      TEST_RABBITMQ_URL: amqp://test:test@localhost:5672/
     defaults:
       run:
         working-directory: backend

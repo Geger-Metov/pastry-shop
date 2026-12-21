@@ -55,10 +55,13 @@ Run PostgreSQL yourself (or only `docker compose up db`), then:
 ```bash
 # backend (needs uv)
 cd backend
-# put DATABASE_URL and SHOP_CURRENCY into backend/.env.local
+# put DATABASE_URL, SHOP_CURRENCY and RABBITMQ_URL (amqp://USER:PASSWORD@localhost:5672/)
+# into backend/.env.local; start the broker with: docker compose up broker
 uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:create_app --factory --reload
+# in another terminal: the relay publishes the outbox events to RabbitMQ
+uv run python -m app.outbox.relay
 
 # frontend (needs Node and pnpm), in another terminal
 cd frontend
@@ -76,8 +79,10 @@ After you change the backend API, regenerate the frontend types with the backend
 # backend: unit tests only
 cd backend && uv run pytest tests --ignore=tests/integration
 
-# backend: everything, with coverage (needs a test database whose name ends with _test)
+# backend: everything, with coverage (needs a test database whose name ends with _test;
+# TEST_RABBITMQ_URL is optional: without it the broker tests are skipped)
 TEST_DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/pastry_test \
+TEST_RABBITMQ_URL=amqp://USER:PASSWORD@localhost:5672/ \
   uv run pytest --cov --cov-report=term-missing
 
 # backend: lint and types
