@@ -178,6 +178,9 @@ jobs:
       POSTGRES_DB: app
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      # throw-away credentials of the broker of this job (not secrets; letters and digits only)
+      RABBITMQ_USER: ci
+      RABBITMQ_PASSWORD: ci
       SHOP_CURRENCY: USD
       PHONE_DEFAULT_COUNTRY_CODE: ""
       JWT_SECRET: ci-only-secret-not-used-in-production-0000
