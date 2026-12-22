@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from notifier.config import NotifierSettings, get_settings
+from notifier.config import NotifierSettings, get_notifier_settings
 
 URL = "amqp://shop:s3cret-pass@broker:5672/"
 
@@ -49,10 +49,10 @@ def test_unknown_variables_are_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_get_settings_reads_the_environment_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    get_settings.cache_clear()
+    get_notifier_settings.cache_clear()
     monkeypatch.setenv("RABBITMQ_URL", URL)
 
     try:
-        assert get_settings() is get_settings()  # cached: the same object
+        assert get_notifier_settings() is get_notifier_settings()  # cached: the same object
     finally:
-        get_settings.cache_clear()
+        get_notifier_settings.cache_clear()

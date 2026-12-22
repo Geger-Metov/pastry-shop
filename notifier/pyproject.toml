@@ -7,7 +7,11 @@ authors = [
     { name = "Geger-Metov", email = "205748080+Geger-Metov@users.noreply.github.com" },
 ]
 requires-python = ">=3.12"
-dependencies = ["faststream[rabbit]>=0.7.9", "pydantic-settings>=2.16.4"]
+dependencies = [
+    "faststream[rabbit]>=0.7.9",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
+]
 
 [dependency-groups]
 dev = [
