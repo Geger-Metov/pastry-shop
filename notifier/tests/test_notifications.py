@@ -1,18 +1,16 @@
 import json
 import logging
-from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from email.message import EmailMessage
-from typing import Any
 
 import httpx
 import pytest
 
-from notifier.config import Settings
+from notifier.config import NotifierSettings
 from notifier.events import LeadCreatedData
-from notifier.notification.composite import CompositeLeadNotifier, NullLeadNotifier
-from notifier.notification.errors import NotificationError
+from notifier.notification.composite import CompositeLeadNotifier
+from notifier.notification.errors import NoChannelConfiguredError, NotificationError
 from notifier.notification.factory import build_notifier, split_addresses
 from notifier.notification.formatting import format_message
 from notifier.notification.smtp import SmtpNotifier
@@ -21,33 +19,16 @@ from notifier.notification.telegram import (
     TelegramNotifier,
     truncate,
 )
+from tests.helpers import make_lead_created
 
 NOW = datetime(2026, 11, 7, 12, 30, tzinfo=UTC)
-
-
-BASE = LeadCreatedData(
-    lead_id=7,
-    name="Анна",
-    phone="+996555123456",
-    email=None,
-    desired_date=None,
-    servings=None,
-    budget=None,
-    decor=None,
-    comment=None,
-    design_description=None,
-)
-
-
-def make_lead(**overrides: Any) -> LeadCreatedData:
-    return replace(BASE, **overrides)
 
 
 # --- formatting -------------------------------------------------------------------------------
 
 
 def test_format_required_fields_only() -> None:
-    assert format_message(make_lead()) == [
+    assert format_message(make_lead_created()) == [
         "New lead #7",
         "Name: Анна",
         "Phone: +996555123456",
@@ -55,7 +36,7 @@ def test_format_required_fields_only() -> None:
 
 
 def test_format_all_fields() -> None:
-    lead = make_lead(
+    lead = make_lead_created(
         email="anna@example.com",
         comment="Без орехов",
         desired_date=date(2099, 1, 1),
@@ -77,7 +58,7 @@ def test_format_all_fields() -> None:
 
 
 def test_format_shows_zero_budget() -> None:
-    lines = format_message(make_lead(budget=Decimal(0)))
+    lines = format_message(make_lead_created(budget=Decimal(0)))
 
     assert "Budget: 0" in lines  # 0 is falsy, but it is a real value
 
@@ -98,7 +79,7 @@ def make_smtp(**overrides: object) -> SmtpNotifier:
 
 
 def test_smtp_message_headers_and_body() -> None:
-    message = make_smtp()._build_message(make_lead())
+    message = make_smtp()._build_message(make_lead_created())
 
     assert message["Subject"] == "New Lead #7"
     assert message["From"] == "shop@example.com"
@@ -115,7 +96,7 @@ async def test_smtp_notify_sends_once() -> None:
 
     notifier = Recorded("h", 587, "u", "p", "u", ["a@example.com"])
 
-    await notifier.notify(make_lead())
+    await notifier.notify(make_lead_created())
 
     assert len(sent) == 1
 
@@ -145,10 +126,10 @@ class FakeSmtp:
 
 
 def test_smtp_encrypts_before_login(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("app.infrastructure.notification.smtp.smtplib.SMTP", FakeSmtp)
+    monkeypatch.setattr("notifier.notification.smtp.smtplib.SMTP", FakeSmtp)
     notifier = make_smtp()
 
-    notifier._send(notifier._build_message(make_lead()))
+    notifier._send(notifier._build_message(make_lead_created()))
 
     assert FakeSmtp.calls == [
         "connect smtp.example.com:587 timeout=10",
@@ -172,7 +153,7 @@ async def test_telegram_posts_plain_text() -> None:
         requests.append(request)
         return httpx.Response(200, json={"ok": True})
 
-    await make_telegram(httpx.MockTransport(handler)).notify(make_lead())
+    await make_telegram(httpx.MockTransport(handler)).notify(make_lead_created())
 
     (request,) = requests
     assert str(request.url) == "https://api.telegram.org/bot123:TOKEN/sendMessage"
@@ -189,7 +170,7 @@ async def test_telegram_truncates_long_text() -> None:
         sent.append(json.loads(request.content)["text"])
         return httpx.Response(200)
 
-    lead = make_lead(design_description="x" * 6000)
+    lead = make_lead_created(design_description="x" * 6000)
 
     await make_telegram(httpx.MockTransport(handler)).notify(lead)
 
@@ -205,7 +186,7 @@ async def test_telegram_http_error_does_not_leak_the_token() -> None:
     notifier = make_telegram(httpx.MockTransport(lambda request: httpx.Response(401)))
 
     with pytest.raises(NotificationError) as error:
-        await notifier.notify(make_lead())
+        await notifier.notify(make_lead_created())
 
     assert "401" in str(error.value)
     assert "TOKEN" not in str(error.value)
@@ -216,7 +197,7 @@ async def test_telegram_network_error_does_not_leak_the_token() -> None:
         raise httpx.ConnectError("boom", request=request)
 
     with pytest.raises(NotificationError) as error:
-        await make_telegram(httpx.MockTransport(handler)).notify(make_lead())
+        await make_telegram(httpx.MockTransport(handler)).notify(make_lead_created())
 
     assert "TOKEN" not in str(error.value)
     assert error.value.__cause__ is None
@@ -243,7 +224,7 @@ async def test_composite_calls_every_channel_even_if_one_fails(
     broken, healthy = RecordingNotifier(fail=True), RecordingNotifier()
 
     with caplog.at_level(logging.ERROR):
-        await CompositeLeadNotifier([broken, healthy]).notify(make_lead())
+        await CompositeLeadNotifier([broken, healthy]).notify(make_lead_created())
 
     assert (broken.calls, healthy.calls) == (1, 1)
     assert "lead 7" in caplog.text  # the failure is logged, not swallowed silently
@@ -252,8 +233,9 @@ async def test_composite_calls_every_channel_even_if_one_fails(
 # --- build_notifier ---------------------------------------------------------------------------
 
 
-def make_settings(**overrides: object) -> Settings:
+def make_settings(**overrides: object) -> NotifierSettings:
     values: dict[str, object] = {
+        "rabbitmq_url": "amqp://user:password@broker:5672/",
         "telegram_bot_token": None,
         "telegram_chat_id": None,
         "smtp_user": None,
@@ -261,15 +243,16 @@ def make_settings(**overrides: object) -> Settings:
         "mail_from": None,
         "mail_to": None,
     }
-    return Settings(**(values | overrides))  # type: ignore[arg-type]
+    return NotifierSettings(_env_file=None, **(values | overrides))  # type: ignore[call-arg,arg-type]
 
 
 def test_split_addresses() -> None:
     assert split_addresses(" a@x.com, ,b@x.com ,") == ["a@x.com", "b@x.com"]
 
 
-def test_nothing_configured_gives_null_notifier() -> None:
-    assert isinstance(build_notifier(make_settings()), NullLeadNotifier)
+def test_nothing_configured_is_an_error() -> None:
+    with pytest.raises(NoChannelConfiguredError, match="TELEGRAM_BOT_TOKEN"):
+        build_notifier(make_settings())
 
 
 def test_only_telegram() -> None:
@@ -279,14 +262,31 @@ def test_only_telegram() -> None:
 
 
 def test_telegram_needs_both_token_and_chat_id() -> None:
-    assert isinstance(build_notifier(make_settings(telegram_bot_token="t")), NullLeadNotifier)
+    with pytest.raises(NoChannelConfiguredError):
+        build_notifier(make_settings(telegram_bot_token="t"))
+    with pytest.raises(NoChannelConfiguredError):
+        build_notifier(make_settings(telegram_chat_id="1"))
+
+
+def test_email_needs_both_user_and_password() -> None:
+    with pytest.raises(NoChannelConfiguredError):
+        build_notifier(make_settings(smtp_user="me@x.com"))
+    with pytest.raises(NoChannelConfiguredError):
+        build_notifier(make_settings(smtp_password="p"))
+
+
+def test_error_for_a_half_configured_channel_does_not_show_the_secret() -> None:
+    with pytest.raises(NoChannelConfiguredError) as error:
+        build_notifier(make_settings(telegram_bot_token="123:secret-token"))
+
+    assert "secret-token" not in str(error.value)
 
 
 def test_email_defaults_sender_and_recipient_to_smtp_user() -> None:
     notifier = build_notifier(make_settings(smtp_user="me@x.com", smtp_password="p"))
 
     assert isinstance(notifier, SmtpNotifier)
-    message = notifier._build_message(make_lead())
+    message = notifier._build_message(make_lead_created())
     assert message["From"] == "me@x.com"
     assert message["To"] == "me@x.com"
 

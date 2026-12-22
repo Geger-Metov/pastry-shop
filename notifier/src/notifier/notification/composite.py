@@ -10,6 +10,12 @@ logger = logging.getLogger(__name__)
 class CompositeLeadNotifier:
     """Sends through all channels. One failing channel does not stop the others."""
 
+    # TODO(phase 6): notify() never raises, because the errors of the channels are only logged.
+    # That was right in the core (the form must not fail), but in a consumer it is wrong: a
+    # message is acknowledged when the handler returns, so if every channel is down the
+    # notification is lost, with no retry and no dead-letter queue. Phase 6 must decide what
+    # happens when one channel fails and the other succeeds (a retry would send the e-mail twice).
+
     def __init__(self, notifiers: list[LeadNotifier]) -> None:
         self._notifiers = notifiers
 
@@ -26,10 +32,3 @@ class CompositeLeadNotifier:
                     type(notifier).__name__,
                     result,
                 )
-
-
-class NullLeadNotifier:
-    """No channel is configured: leads are only saved to the database."""
-
-    async def notify(self, lead: LeadCreatedData) -> None:
-        return None

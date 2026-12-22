@@ -1,6 +1,5 @@
 """Small builders shared by several test modules."""
 
-from dataclasses import replace
 from typing import Any
 
 from notifier.events import LeadCreatedData
@@ -20,4 +19,4 @@ _BASE = LeadCreatedData(
 
 
 def make_lead_created(**overrides: Any) -> LeadCreatedData:
-    return replace(_BASE, **overrides)
+    return _BASE.model_copy(update=overrides)
