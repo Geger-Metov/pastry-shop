@@ -19,8 +19,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# The URL comes from DATABASE_URL, not alembic.ini. Other settings (currency, etc.)
-# are not needed by migrations, so only DatabaseSettings is read.
+
 config.set_main_option("sqlalchemy.url", get_settings().database_url.get_secret_value())
 
 # metadata for autogenerate; importing the model package registers all tables in it

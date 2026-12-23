@@ -19,8 +19,6 @@ def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]
     return async_sessionmaker(engine, expire_on_commit=False)
 
 
-# For scripts (seed) and anything running outside FastAPI. The app does not use this:
-# its engine is created in lifespan from the settings passed to create_app.
 @lru_cache
 def get_engine() -> AsyncEngine:
     # Created lazily so that importing the module does not require DATABASE_URL (tests, Alembic)

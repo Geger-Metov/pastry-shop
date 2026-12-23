@@ -8,10 +8,10 @@ repos:
       - id: ruff-check
         args: [--fix]
         files: ^(backend|notifier)/
-        exclude: ^(backend/migrations/versions/|notifier/migration\versions)/
+        exclude: ^(backend/migrations/versions/|notifier/migration/versions/)
       - id: ruff-format
         files: ^(backend|notifier)/
-        exclude: ^(backend/migrations/versions/|notifier/migration\versions)/
+        exclude: ^(backend/migrations/versions/|notifier/migration/versions/)
 
   # mypy runs via uv in the backend environment: it needs sqlalchemy,
   # pydantic, etc. installed (the isolated pre-commit environment cannot see them).
