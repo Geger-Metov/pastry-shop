@@ -181,6 +181,9 @@ jobs:
       # throw-away credentials of the broker of this job (not secrets; letters and digits only)
       RABBITMQ_USER: ci
       RABBITMQ_PASSWORD: ci
+      NOTIFIER_DB_NAME: notifier
+      NOTIFIER_DB_USER: notifier
+      NOTIFIER_DB_PASSWORD: notifier
       SHOP_CURRENCY: USD
       PHONE_DEFAULT_COUNTRY_CODE: ""
       JWT_SECRET: ci-only-secret-not-used-in-production-0000

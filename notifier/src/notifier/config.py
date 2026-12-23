@@ -12,6 +12,9 @@ class NotifierSettings(BaseSettings):
     # amqp://USER:PASSWORD@localhost:5672/
     rabbitmq_url: SecretStr
 
+    # postgresql+asyncpg://user:password@localhost:5432/dbname
+    database_url: SecretStr
+
     # Telegram channel. Enabled when both values are set.
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: str | None = None
