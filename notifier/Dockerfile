@@ -21,4 +21,4 @@ RUN uv sync --locked --no-dev
 RUN useradd --create-home notifier
 USER notifier
 
-CMD ["python" "-m" "notifier"]
+CMD ["python", "-m", "notifier"]

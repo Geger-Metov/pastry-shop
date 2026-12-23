@@ -131,6 +131,8 @@ jobs:
       TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/app_test
       # a throw-away broker of this job: not a secret. Without it the broker tests are skipped.
       TEST_RABBITMQ_URL: amqp://test:test@localhost:5672/
+      # The settings class needs every required variable, even when only Alembic runs
+      RABBITMQ_URL: amqp://test:test@localhost:5672/
     defaults:
       run:
         working-directory: notifier
@@ -260,6 +262,10 @@ jobs:
       NOTIFIER_DB_NAME: notifier
       NOTIFIER_DB_USER: notifier
       NOTIFIER_DB_PASSWORD: notifier
+      # The notifier refuses to start without a channel. These fake values are enough to start it:
+      # nothing is sent to Telegram until an event arrives.
+      TELEGRAM_BOT_TOKEN: "123456:ci-fake-token"
+      TELEGRAM_CHAT_ID: "1"
       SHOP_CURRENCY: USD
       PHONE_DEFAULT_COUNTRY_CODE: ""
       JWT_SECRET: ci-only-secret-not-used-in-production-0000
