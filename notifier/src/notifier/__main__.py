@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 from notifier.app import create_app
-from notifier.config import get_settings
+from notifier.core.config import get_settings
 from notifier.notification.factory import build_notifier
 
 

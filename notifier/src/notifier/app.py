@@ -4,7 +4,7 @@ from faststream import FastStream
 from faststream.middlewares import AckPolicy
 from faststream.rabbit import RabbitBroker, RabbitMessage
 
-from notifier.config import NotifierSettings
+from notifier.core.config import NotifierSettings
 from notifier.events import EventEnvelope
 from notifier.handler import NotifyLeadCreated
 from notifier.notification.port import LeadNotifier

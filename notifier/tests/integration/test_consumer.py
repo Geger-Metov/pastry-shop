@@ -20,7 +20,7 @@ from faststream.rabbit import RabbitBroker
 from pydantic import SecretStr
 
 from notifier.app import create_app
-from notifier.config import NotifierSettings
+from notifier.core.config import NotifierSettings
 from notifier.events import LeadCreatedData
 from notifier.topology import (
     EVENTS_EXCHANGE,

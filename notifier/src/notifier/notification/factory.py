@@ -1,4 +1,4 @@
-from notifier.config import NotifierSettings
+from notifier.core.config import NotifierSettings
 from notifier.notification.composite import CompositeLeadNotifier
 from notifier.notification.errors import NoChannelConfiguredError
 from notifier.notification.port import LeadNotifier

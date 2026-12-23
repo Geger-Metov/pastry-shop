@@ -14,7 +14,7 @@ from faststream.rabbit import RabbitBroker, TestRabbitBroker
 from pydantic import SecretStr, ValidationError
 
 from notifier.app import create_app
-from notifier.config import NotifierSettings
+from notifier.core.config import NotifierSettings
 from notifier.events import LeadCreatedData
 from notifier.topology import EVENTS_EXCHANGE, LEAD_CREATED_KEY, NOTIFIER_QUEUE_DEF
 

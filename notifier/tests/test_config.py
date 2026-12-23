@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from notifier.config import NotifierSettings, get_settings
+from notifier.core.config import NotifierSettings, get_settings
 
 URL = "amqp://shop:s3cret-pass@broker:5672/"
 

@@ -7,7 +7,7 @@ from email.message import EmailMessage
 import httpx
 import pytest
 
-from notifier.config import NotifierSettings
+from notifier.core.config import NotifierSettings
 from notifier.events import LeadCreatedData
 from notifier.notification.composite import CompositeLeadNotifier
 from notifier.notification.errors import NoChannelConfiguredError, NotificationError
