@@ -7,8 +7,8 @@ It does **not** import code from the core (package `app`): the only contract bet
 the message format in [`docs/architecture/events.md`](../docs/architecture/events.md).
 `tests/test_architecture.py` checks this rule.
 
-> Status: phase 5, step 3. The message models and the senders (Telegram, e-mail) are here. The
-> consumer, the database and the Docker setup come in the next steps; see
+> Status: phase 5, step 4. The message models, the senders and the consumer are here. The
+> database and the Docker setup come in the next steps; see
 > [`docs/architecture/plan.md`](../docs/architecture/plan.md).
 
 ## Settings
@@ -31,6 +31,16 @@ committed):
 The notifier refuses to start when no channel is configured (neither Telegram nor e-mail):
 a notifier that sends nothing would acknowledge every message and lose the notifications.
 
+## Run
+
+```bash
+uv run python -m notifier
+```
+
+It connects to RabbitMQ, declares the queue (and its dead-letter queue) and waits for
+`lead.created` events. `Ctrl+C` or `SIGTERM` stops it cleanly. A message that cannot be
+processed goes to `notifier.lead-created.dlq`.
+
 ## Development
 
 ```bash
@@ -40,3 +50,6 @@ uv run ruff format --check .
 uv run mypy src tests
 uv run pytest
 ```
+
+Tests with a real broker are skipped unless `TEST_RABBITMQ_URL` is set. They **delete the
+queues** `notifier.lead-created` and `.dlq`, so never point it at a broker with real events.

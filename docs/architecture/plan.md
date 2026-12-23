@@ -97,9 +97,10 @@ Done when: after a form submission, you see the message in the RabbitMQ manageme
 
 - [ ] A new folder `notifier/` with its own `pyproject.toml`, `uv.lock`, Dockerfile, tests, and
       README. It must not import code from the core.
-- [ ] Move the Telegram and SMTP adapters to it. The core no longer has notification code.
-- [ ] A consumer for `notifier.lead-created` that parses the envelope and sends the messages.
-- [ ] Its own settings (tokens and SMTP credentials move out of the core's environment).
+- [x] Copy the Telegram and SMTP adapters to it.
+- [ ] Remove the notification code from the core (only after the whole path works, step 6).
+- [x] A consumer for `notifier.lead-created` that parses the envelope and sends the messages.
+- [x] Its own settings (tokens and SMTP credentials move out of the core's environment).
 - [ ] Its own database for processed event ids (decision 7).
 - [ ] Add it to `compose.yaml` and to CI (lint, mypy, tests).
 

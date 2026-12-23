@@ -56,6 +56,21 @@ real RabbitMQ (`tests/integration/test_rabbitmq.py`).
   left alone if they exist with the same settings). Changing a setting of an existing queue
   needs the queue to be deleted first, because RabbitMQ refuses to redeclare it.
 
+How the consumer (`notifier`, `notifier/src/notifier/app.py`) receives it. Checked against a
+real RabbitMQ (`notifier/tests/integration/test_consumer.py`).
+
+- The notifier declares the **same** exchange and queue as the relay, with the same settings.
+  The constants in the two `topology.py` files must stay identical; if they differ, RabbitMQ
+  answers `PRECONDITION_FAILED`. The dead-letter queue is declared by the notifier after
+  startup (the subscriber declares only the main queue).
+- Ack policy `REJECT_ON_ERROR`: a message is acknowledged when the handler returns. When the
+  handler raises (unknown version, broken JSON, a failing sender), the message is rejected
+  _without_ requeue and goes to `notifier.lead-created.dlq` with its original body. Requeue
+  would make an endless hot loop; acknowledging errors would lose the message silently.
+- The body is validated by the notifier itself (`EventEnvelope.model_validate_json`), not by
+  FastStream, so that error logs never contain the personal data from the event.
+- A bad message does not stop the next good ones.
+
 ## Event catalog
 
 ### `lead.created` (version 1)
