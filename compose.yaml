@@ -50,6 +50,29 @@ services:
         condition: service_healthy
     restart: "no"
 
+  notifier-migrate:
+    build: ./notifier
+    command: alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${NOTIFIER_DB_USER}:${NOTIFIER_DB_PASSWORD}@db:5432/${NOTIFIER_DB_NAME}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+
+  notifier:
+    build: ./notifier
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${NOTIFIER_DB_USER}:${NOTIFIER_DB_PASSWORD}@db:5432/${NOTIFIER_DB_NAME}
+      RABBITMQ_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@broker:5672"
+    depends_on:
+      notifier-migrate:
+        condition: service_completed_successfully
+      broker:
+        condition: service_healthy
+
   relay:
     build: ./backend
     command: python -m app.outbox.relay
