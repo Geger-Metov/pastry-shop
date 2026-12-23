@@ -134,7 +134,9 @@ async def env() -> AsyncIterator[Env]:
     await delete_queues()
     notifier = RecordingNotifier()
     settings = NotifierSettings(  # type: ignore[call-arg]
-        _env_file=None, rabbitmq_url=SecretStr(RABBITMQ_URL)
+        _env_file=None,
+        rabbitmq_url=SecretStr(RABBITMQ_URL),
+        database_url=SecretStr("postgresql+asyncpg://user:password@localhost:5432/db"),
     )
     app = create_app(settings, notifier)
     async with RabbitBroker(RABBITMQ_URL) as publisher:

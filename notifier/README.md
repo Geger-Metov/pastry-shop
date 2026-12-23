@@ -7,8 +7,8 @@ It does **not** import code from the core (package `app`): the only contract bet
 the message format in [`docs/architecture/events.md`](../docs/architecture/events.md).
 `tests/test_architecture.py` checks this rule.
 
-> Status: phase 5, step 4. The message models, the senders and the consumer are here. The
-> database and the Docker setup come in the next steps; see
+> Status: phase 5, step 5. The message models, the senders, the consumer and the table of
+> processed events (with its migration) are here. The Docker setup comes in the next steps; see
 > [`docs/architecture/plan.md`](../docs/architecture/plan.md).
 
 ## Settings
@@ -53,3 +53,7 @@ uv run pytest
 
 Tests with a real broker are skipped unless `TEST_RABBITMQ_URL` is set. They **delete the
 queues** `notifier.lead-created` and `.dlq`, so never point it at a broker with real events.
+
+Tests with a real PostgreSQL are skipped unless `TEST_DATABASE_URL` is set (for example
+`postgresql+asyncpg://USER:PASSWORD@localhost:5432/notifier_test`). They **drop and recreate the
+table** `processed_event`, so use a database that is only for tests.

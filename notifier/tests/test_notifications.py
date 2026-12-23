@@ -236,6 +236,7 @@ async def test_composite_calls_every_channel_even_if_one_fails(
 def make_settings(**overrides: object) -> NotifierSettings:
     values: dict[str, object] = {
         "rabbitmq_url": "amqp://user:password@broker:5672/",
+        "database_url": "postgresql+asyncpg://user:password@db:5432/notifier",
         "telegram_bot_token": None,
         "telegram_chat_id": None,
         "smtp_user": None,

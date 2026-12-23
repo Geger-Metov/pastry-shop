@@ -52,7 +52,9 @@ class RecordingNotifier:
 
 def make_app(notifier: RecordingNotifier) -> FastStream:
     settings = NotifierSettings(  # type: ignore[call-arg]
-        _env_file=None, rabbitmq_url=SecretStr("amqp://user:password@localhost:5672/")
+        _env_file=None,
+        rabbitmq_url=SecretStr("amqp://user:password@localhost:5672/"),
+        database_url=SecretStr("postgresql+asyncpg://user:password@localhost:5432/db"),
     )
     return create_app(settings, notifier)
 

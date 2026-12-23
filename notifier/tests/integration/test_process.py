@@ -14,7 +14,13 @@ SOURCE = Path(__file__).resolve().parents[2] / "src"
 
 async def start(tmp_path: Path, **environment: str) -> asyncio.subprocess.Process:
     # cwd is an empty folder, so a developer's own .env.local is never read by the test
-    env = {name: value for name, value in os.environ.items() if not name.startswith("RABBITMQ_")}
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(("RABBITMQ_", "DATABASE_"))
+    }
+    # the program does not connect to the database yet; it only has to be configured
+    env["DATABASE_URL"] = "postgresql+asyncpg://notifier:DbSecret1@localhost:1/notifier"
     for name in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "SMTP_USER", "SMTP_PASSWORD"):
         env.pop(name, None)
     env["PYTHONPATH"] = str(SOURCE)
@@ -49,6 +55,24 @@ async def test_without_a_broker_url_the_program_refuses_to_start(tmp_path: Path)
     assert process.returncode != 0
     assert "rabbitmq_url" in text
     assert "fake-token-value" not in text
+
+
+async def test_without_a_database_url_the_program_refuses_to_start(tmp_path: Path) -> None:
+    process = await start(
+        tmp_path,
+        RABBITMQ_URL="amqp://user:Sup3rSecret@localhost:1/",
+        TELEGRAM_BOT_TOKEN="123:fake-token-value",
+        TELEGRAM_CHAT_ID="1",
+        DATABASE_URL="",  # an empty value counts as missing
+    )
+
+    output, _ = await asyncio.wait_for(process.communicate(), timeout=20)
+
+    text = output.decode()
+    assert process.returncode != 0
+    assert "database_url" in text
+    assert "fake-token-value" not in text
+    assert "Sup3rSecret" not in text
 
 
 @pytest.mark.skipif(RABBITMQ_URL is None, reason="TEST_RABBITMQ_URL is not set")

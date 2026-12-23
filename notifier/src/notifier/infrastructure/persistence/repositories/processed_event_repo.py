@@ -1,7 +1,7 @@
 from typing import Protocol
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from notifier.infrastructure.persistence.model.processed_event import ProcessedEvent
@@ -27,11 +27,6 @@ class SqlProcessedEventRepository:
         return res is not None
 
     async def mark_processed(self, event_id: UUID, event_type: str) -> None:
-        stmt = (
-            update(ProcessedEvent)
-            .where(ProcessedEvent.event_id == event_id)
-            .where(ProcessedEvent.event_type == event_type)
-            .values(processed_at=func.now())
-        )
-        await self._session.execute(stmt)
+        # processed_at is filled by the database (server_default now())
+        self._session.add(ProcessedEvent(event_id=event_id, event_type=event_type))
         await self._session.commit()
