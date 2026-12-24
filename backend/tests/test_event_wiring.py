@@ -28,9 +28,7 @@ class FakeNotifier:
         self.arrived.set()
 
 
-async def test_post_leads_reaches_the_notifier(monkeypatch: pytest.MonkeyPatch) -> None:
-    notifier = FakeNotifier()
-    monkeypatch.setattr("app.main.build_notifier", lambda settings: notifier)
+async def test_post_leads(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = Settings(
         database_url="postgresql+asyncpg://unused/unused_test",
         shop_currency="RUB",
@@ -62,5 +60,3 @@ async def test_post_leads_reaches_the_notifier(monkeypatch: pytest.MonkeyPatch) 
         response = await client.post("/leads", json={"name": "Анна", "phone": "+996555123456"})
 
     assert response.status_code == 201
-    await asyncio.wait_for(notifier.arrived.wait(), timeout=1)  # runs in a background task
-    assert [event.lead_id for event in notifier.notified] == [response.json()["id"]]

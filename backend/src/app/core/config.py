@@ -43,20 +43,6 @@ class Settings(DatabaseSettings):
             raise ValueError("jwt_secret must be at least 32 characters")
         return value
 
-    # Lead notifications via Telegram. If not set, leads are only saved to the database
-    telegram_bot_token: str | None = None
-    telegram_chat_id: str | None = None
-
-    # Lead notifications by email (SMTP). Enabled when smtp_user and smtp_password are set.
-    smtp_host: str = "smtp.gmail.com"
-    smtp_port: int = 587
-    smtp_user: str | None = None
-    smtp_password: str | None = None
-    # Sender and recipients. If not set, the email is sent from smtp_user to itself.
-    mail_from: str | None = None
-    # Multiple recipients separated by commas
-    mail_to: str | None = None
-
 
 @lru_cache
 def get_database_settings() -> DatabaseSettings:

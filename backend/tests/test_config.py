@@ -11,7 +11,6 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "DATABASE_URL",
         "SHOP_CURRENCY",
         "PHONE_DEFAULT_COUNTRY_CODE",
-        "SMTP_USER",
         "JWT_SECRET",
     ):
         monkeypatch.delenv(name, raising=False)
@@ -47,10 +46,8 @@ def test_empty_variables_are_treated_as_unset(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
     monkeypatch.setenv("SHOP_CURRENCY", "RUB")
     monkeypatch.setenv("PHONE_DEFAULT_COUNTRY_CODE", "")
-    monkeypatch.setenv("SMTP_USER", "")
     monkeypatch.setenv("JWT_SECRET", "x" * 32)
 
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
 
     assert settings.phone_default_country_code is None
-    assert settings.smtp_user is None
