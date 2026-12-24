@@ -1,6 +1,9 @@
-"""create_app connects POST /leads to the notifier through the bus (no database needed)."""
+"""create_app wires POST /leads through the bus, and sends no notifications itself.
 
-import asyncio
+The notifications belong to the notifier service (it reads the events from the broker), so the
+core must not subscribe to LeadCreated: the owner would get two messages. No database needed.
+"""
+
 from typing import TYPE_CHECKING
 
 import httpx
@@ -9,23 +12,12 @@ from pydantic import SecretStr
 
 from app.api.dependencies import get_lead_repository, get_unit_of_work
 from app.core.config import Settings
-from app.domain.event import LeadCreated
 from app.domain.repository.unit_of_work import UnitOfWork
 from app.main import create_app
 from tests.test_create_lead import FakeLeadRepository, FakeUnitOfWork
 
 if TYPE_CHECKING:
     from app.infrastructure.event_bus import EventBus
-
-
-class FakeNotifier:
-    def __init__(self) -> None:
-        self.notified: list[LeadCreated] = []
-        self.arrived = asyncio.Event()
-
-    async def notify(self, lead: LeadCreated) -> None:
-        self.notified.append(lead)
-        self.arrived.set()
 
 
 async def test_post_leads(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -60,3 +52,17 @@ async def test_post_leads(monkeypatch: pytest.MonkeyPatch) -> None:
         response = await client.post("/leads", json={"name": "Анна", "phone": "+996555123456"})
 
     assert response.status_code == 201
+
+
+def test_the_core_does_not_subscribe_to_lead_created() -> None:
+    settings = Settings(
+        database_url="postgresql+asyncpg://unused/unused_test",
+        shop_currency="RUB",
+        phone_default_country_code="996",
+        jwt_secret=SecretStr("x" * 32),
+    )
+
+    bus: EventBus = create_app(settings).state.bus
+
+    # no handler at all: the only consumer of the event is the notifier service
+    assert bus._handlers == {}

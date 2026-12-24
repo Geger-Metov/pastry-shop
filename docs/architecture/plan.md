@@ -76,8 +76,9 @@ Progress notes:
 - `serialize(event)` (`infrastructure/events/serialization.py`) is a `match` over the event
   types, so mypy reports a missing case when a new event is added. Money and dates become
   strings; a contract test compares the payload fields with `events.md`.
-- The in-process bus still delivers the notification after commit. When the broker consumer
-  works (phase 5), remove that subscription, or the owner gets two messages.
+- The in-process notification subscription was removed in phase 5, when the notifier service
+  took over: with both, the owner would get two messages. The bus itself stays: the unit of
+  work uses it to hand events to the outbox.
 
 ## Phase 4. The broker
 
@@ -95,14 +96,15 @@ Done when: after a form submission, you see the message in the RabbitMQ manageme
 
 ## Phase 5. The notifier service
 
-- [ ] A new folder `notifier/` with its own `pyproject.toml`, `uv.lock`, Dockerfile, tests, and
+- [x] A new folder `notifier/` with its own `pyproject.toml`, `uv.lock`, Dockerfile, tests, and
       README. It must not import code from the core.
 - [x] Copy the Telegram and SMTP adapters to it.
-- [ ] Remove the notification code from the core (only after the whole path works, step 6).
+- [x] Remove the notification code from the core (done after the whole path worked).
 - [x] A consumer for `notifier.lead-created` that parses the envelope and sends the messages.
 - [x] Its own settings (tokens and SMTP credentials move out of the core's environment).
-- [ ] Its own database for processed event ids (decision 7).
-- [ ] Add it to `compose.yaml` and to CI (lint, mypy, tests).
+- [x] Its own database for processed event ids (decision 7): table `processed_event`, its
+      migration and a repository. Using it (skipping duplicates) is phase 6.
+- [x] Add it to `compose.yaml` and to CI (lint, mypy, tests).
 
 Done when: with the core, the relay, the broker and the notifier running, a form submission
 sends a message, and stopping the notifier first only delays it.
