@@ -14,6 +14,8 @@ TIMEOUT_SECONDS = 10
 
 
 class SmtpNotifier:
+    name = "email"
+
     def __init__(
         self,
         host: str,

@@ -40,6 +40,8 @@ EXAMPLE: dict[str, Any] = {
 
 
 class RecordingNotifier:
+    name = "test"
+
     def __init__(self, error: Exception | None = None) -> None:
         self.leads: list[LeadCreatedData] = []
         self._error = error

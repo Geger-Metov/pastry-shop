@@ -1,7 +1,6 @@
 from notifier.core.config import NotifierSettings
-from notifier.notification.composite import CompositeLeadNotifier
 from notifier.notification.errors import NoChannelConfiguredError
-from notifier.notification.port import LeadNotifier
+from notifier.notification.port import Channel
 from notifier.notification.smtp import SmtpNotifier
 from notifier.notification.telegram import TelegramNotifier
 
@@ -10,9 +9,9 @@ def split_addresses(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
-def build_notifier(settings: NotifierSettings) -> LeadNotifier:
+def build_notifier(settings: NotifierSettings) -> list[Channel]:
     """Channels are enabled by settings. With no channel the notifier must not start."""
-    notifiers: list[LeadNotifier] = []
+    notifiers: list[Channel] = []
 
     if settings.telegram_bot_token and settings.telegram_chat_id:
         notifiers.append(
@@ -38,6 +37,5 @@ def build_notifier(settings: NotifierSettings) -> LeadNotifier:
             "no notification channel is configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, "
             "or SMTP_USER and SMTP_PASSWORD"
         )
-    if len(notifiers) == 1:
-        return notifiers[0]
-    return CompositeLeadNotifier(notifiers)
+
+    return notifiers

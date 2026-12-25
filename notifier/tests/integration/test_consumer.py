@@ -55,6 +55,8 @@ EXAMPLE: dict[str, Any] = {
 
 
 class RecordingNotifier:
+    name = "test"
+
     def __init__(self) -> None:
         self.leads: list[LeadCreatedData] = []
         self.error: Exception | None = None

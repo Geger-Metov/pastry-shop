@@ -19,6 +19,8 @@ def truncate(text: str, limit: int = MAX_MESSAGE_LENGTH) -> str:
 
 
 class TelegramNotifier:
+    name = "telegram"
+
     def __init__(
         self,
         bot_token: str,
