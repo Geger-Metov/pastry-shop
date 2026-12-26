@@ -9,19 +9,19 @@ def split_addresses(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
-def build_notifier(settings: NotifierSettings) -> list[Channel]:
+def build_channels(settings: NotifierSettings) -> list[Channel]:
     """Channels are enabled by settings. With no channel the notifier must not start."""
-    notifiers: list[Channel] = []
+    channels: list[Channel] = []
 
     if settings.telegram_bot_token and settings.telegram_chat_id:
-        notifiers.append(
+        channels.append(
             TelegramNotifier(
                 settings.telegram_bot_token.get_secret_value(), settings.telegram_chat_id
             )
         )
 
     if settings.smtp_user and settings.smtp_password:
-        notifiers.append(
+        channels.append(
             SmtpNotifier(
                 host=settings.smtp_host,
                 port=settings.smtp_port,
@@ -32,10 +32,10 @@ def build_notifier(settings: NotifierSettings) -> list[Channel]:
             )
         )
 
-    if not notifiers:
+    if not channels:
         raise NoChannelConfiguredError(
             "no notification channel is configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, "
             "or SMTP_USER and SMTP_PASSWORD"
         )
 
-    return notifiers
+    return channels

@@ -1,5 +1,4 @@
 import json
-import logging
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from email.message import EmailMessage
@@ -9,9 +8,8 @@ import pytest
 
 from notifier.core.config import NotifierSettings
 from notifier.events import LeadCreatedData
-from notifier.notification.composite import CompositeLeadNotifier
 from notifier.notification.errors import NoChannelConfiguredError, NotificationError
-from notifier.notification.factory import build_notifier, split_addresses
+from notifier.notification.factory import build_channels, split_addresses
 from notifier.notification.formatting import format_message
 from notifier.notification.smtp import SmtpNotifier
 from notifier.notification.telegram import (
@@ -218,18 +216,6 @@ class RecordingNotifier:
             raise RuntimeError("down")
 
 
-async def test_composite_calls_every_channel_even_if_one_fails(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    broken, healthy = RecordingNotifier(fail=True), RecordingNotifier()
-
-    with caplog.at_level(logging.ERROR):
-        await CompositeLeadNotifier([broken, healthy]).notify(make_lead_created())
-
-    assert (broken.calls, healthy.calls) == (1, 1)
-    assert "lead 7" in caplog.text  # the failure is logged, not swallowed silently
-
-
 # --- build_notifier ---------------------------------------------------------------------------
 
 
@@ -253,50 +239,40 @@ def test_split_addresses() -> None:
 
 def test_nothing_configured_is_an_error() -> None:
     with pytest.raises(NoChannelConfiguredError, match="TELEGRAM_BOT_TOKEN"):
-        build_notifier(make_settings())
+        build_channels(make_settings())
 
 
 def test_only_telegram() -> None:
-    notifier = build_notifier(make_settings(telegram_bot_token="t", telegram_chat_id="1"))
+    notifier = build_channels(make_settings(telegram_bot_token="t", telegram_chat_id="1"))
 
     assert isinstance(notifier, TelegramNotifier)
 
 
 def test_telegram_needs_both_token_and_chat_id() -> None:
     with pytest.raises(NoChannelConfiguredError):
-        build_notifier(make_settings(telegram_bot_token="t"))
+        build_channels(make_settings(telegram_bot_token="t"))
     with pytest.raises(NoChannelConfiguredError):
-        build_notifier(make_settings(telegram_chat_id="1"))
+        build_channels(make_settings(telegram_chat_id="1"))
 
 
 def test_email_needs_both_user_and_password() -> None:
     with pytest.raises(NoChannelConfiguredError):
-        build_notifier(make_settings(smtp_user="me@x.com"))
+        build_channels(make_settings(smtp_user="me@x.com"))
     with pytest.raises(NoChannelConfiguredError):
-        build_notifier(make_settings(smtp_password="p"))
+        build_channels(make_settings(smtp_password="p"))
 
 
 def test_error_for_a_half_configured_channel_does_not_show_the_secret() -> None:
     with pytest.raises(NoChannelConfiguredError) as error:
-        build_notifier(make_settings(telegram_bot_token="123:secret-token"))
+        build_channels(make_settings(telegram_bot_token="123:secret-token"))
 
     assert "secret-token" not in str(error.value)
 
 
 def test_email_defaults_sender_and_recipient_to_smtp_user() -> None:
-    notifier = build_notifier(make_settings(smtp_user="me@x.com", smtp_password="p"))
+    notifier = build_channels(make_settings(smtp_user="me@x.com", smtp_password="p"))
 
     assert isinstance(notifier, SmtpNotifier)
     message = notifier._build_message(make_lead_created())
     assert message["From"] == "me@x.com"
     assert message["To"] == "me@x.com"
-
-
-def test_both_channels_give_composite() -> None:
-    notifier = build_notifier(
-        make_settings(
-            telegram_bot_token="t", telegram_chat_id="1", smtp_user="me@x.com", smtp_password="p"
-        )
-    )
-
-    assert isinstance(notifier, CompositeLeadNotifier)

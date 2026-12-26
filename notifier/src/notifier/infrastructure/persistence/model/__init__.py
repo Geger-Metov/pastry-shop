@@ -1,5 +1,5 @@
-from notifier.infrastructure.persistence.model.processed_event import ProcessedEvent
+from notifier.infrastructure.persistence.model.sent_notification import SentNotification
 
 __all__ = [
-    "ProcessedEvent",
+    "SentNotification",
 ]

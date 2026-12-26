@@ -9,19 +9,30 @@ from notifier.events import EventEnvelope
 from notifier.handler import NotifyLeadCreated
 from notifier.infrastructure.database.session import create_engine, create_sessionmaker
 from notifier.infrastructure.persistence.repositories.sent_notification_repo import (
-    SqlSentNotificaionRepository,
+    SentNotificationRepository,
+    SqlSentNotificationRepository,
 )
 from notifier.notification.port import Channel
 from notifier.topology import EVENTS_EXCHANGE, NOTIFIER_DEAD_LETTERS, NOTIFIER_QUEUE_DEF
 
 
-def create_app(settings: NotifierSettings, channels: list[Channel]) -> FastStream:
+def create_app(
+    settings: NotifierSettings,
+    channels: list[Channel],
+    repository: SentNotificationRepository | None = None,
+) -> FastStream:
     broker = RabbitBroker(settings.rabbitmq_url.get_secret_value())
     app = FastStream(broker)
 
-    engine = create_engine(settings.database_url.get_secret_value())
-    session = create_sessionmaker(engine)
-    repository = SqlSentNotificaionRepository(session)
+    if repository is None:
+        engine = create_engine(settings.database_url.get_secret_value())
+        sessions = create_sessionmaker(engine)
+        repository = SqlSentNotificationRepository(sessions)
+
+        @app.after_shutdown
+        async def stop_engine() -> None:
+            await engine.dispose()
+
     handler = NotifyLeadCreated(channels, repository)
 
     # Giving the queue AND the exchange makes FastStream create both and bind them.

@@ -11,3 +11,7 @@ class NoChannelConfiguredError(Exception):
     Without this check it would read every message, send nothing and acknowledge it:
     all notifications would be lost without any error.
     """
+
+
+class DeliveryFailedError(NotificationError):
+    """One or more channels failed for an event; the message is retried or goes to the DLQ."""
