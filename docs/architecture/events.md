@@ -70,6 +70,15 @@ real RabbitMQ (`notifier/tests/integration/test_consumer.py`).
 - The body is validated by the notifier itself (`EventEnvelope.model_validate_json`), not by
   FastStream, so that error logs never contain the personal data from the event.
 - A bad message does not stop the next good ones.
+- Idempotency (the broker may deliver an event twice). The notifier keeps one row
+  (`event_id`, `channel`) in its own table `sent_notification` for every successful send. A
+  channel is called only when it has no row for the event, and its row is written right after
+  its send, before the next channel is tried. So after a partial failure (Telegram worked,
+  e-mail did not) a retry sends only the e-mail. The order is "send, then write the row": a
+  crash between the two can send one message twice, but never loses one. The channel names
+  (`telegram`, `email`) are part of the key and must not be renamed.
+- When any channel fails, the handler raises `DeliveryFailedError` (event id and channel names,
+  no personal data) and the message is rejected as above.
 
 ## Event catalog
 

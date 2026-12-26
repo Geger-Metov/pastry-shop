@@ -19,11 +19,11 @@ class NotifyLeadCreated:
         sent_channels = await self._repo.sent_channels(event.id)
         pending_channels = [ch for ch in self._channels if ch.name not in sent_channels]
 
-        if len(pending_channels) == 0:
+        if not pending_channels:
             logger.info("duplicate, skipped: %s", event.id)
             return
 
-        failed_channels = []
+        failed_channels: list[str] = []
         for channel in pending_channels:
             try:
                 await channel.notify(event.data)
@@ -36,6 +36,9 @@ class NotifyLeadCreated:
                     "event %s: channel %s failed (%s)", event.id, channel.name, type(error).__name__
                 )
                 failed_channels.append(channel.name)
+            else:
+                # at once, so that a failure of the next channel cannot make us forget this one
+                await self._repo.mark_sent(event.id, channel.name)
 
         if failed_channels:
             raise DeliveryFailedError(

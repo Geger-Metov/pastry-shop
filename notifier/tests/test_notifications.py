@@ -7,7 +7,6 @@ import httpx
 import pytest
 
 from notifier.core.config import NotifierSettings
-from notifier.events import LeadCreatedData
 from notifier.notification.errors import NoChannelConfiguredError, NotificationError
 from notifier.notification.factory import build_channels, split_addresses
 from notifier.notification.formatting import format_message
@@ -202,21 +201,7 @@ async def test_telegram_network_error_does_not_leak_the_token() -> None:
     assert error.value.__suppress_context__
 
 
-# --- composite --------------------------------------------------------------------------------
-
-
-class RecordingNotifier:
-    def __init__(self, *, fail: bool = False) -> None:
-        self.calls = 0
-        self._fail = fail
-
-    async def notify(self, lead: LeadCreatedData) -> None:
-        self.calls += 1
-        if self._fail:
-            raise RuntimeError("down")
-
-
-# --- build_notifier ---------------------------------------------------------------------------
+# --- build_channels ---------------------------------------------------------------------------
 
 
 def make_settings(**overrides: object) -> NotifierSettings:
@@ -243,9 +228,21 @@ def test_nothing_configured_is_an_error() -> None:
 
 
 def test_only_telegram() -> None:
-    notifier = build_channels(make_settings(telegram_bot_token="t", telegram_chat_id="1"))
+    channels = build_channels(make_settings(telegram_bot_token="t", telegram_chat_id="1"))
 
-    assert isinstance(notifier, TelegramNotifier)
+    assert [channel.name for channel in channels] == ["telegram"]
+    assert isinstance(channels[0], TelegramNotifier)
+
+
+def test_both_channels_in_a_fixed_order() -> None:
+    channels = build_channels(
+        make_settings(
+            telegram_bot_token="t", telegram_chat_id="1", smtp_user="me@x.com", smtp_password="p"
+        )
+    )
+
+    # the names are saved in the database: changing one would re-send old notifications
+    assert [channel.name for channel in channels] == ["telegram", "email"]
 
 
 def test_telegram_needs_both_token_and_chat_id() -> None:
@@ -270,8 +267,9 @@ def test_error_for_a_half_configured_channel_does_not_show_the_secret() -> None:
 
 
 def test_email_defaults_sender_and_recipient_to_smtp_user() -> None:
-    notifier = build_channels(make_settings(smtp_user="me@x.com", smtp_password="p"))
+    channels = build_channels(make_settings(smtp_user="me@x.com", smtp_password="p"))
 
+    notifier = channels[0]
     assert isinstance(notifier, SmtpNotifier)
     message = notifier._build_message(make_lead_created())
     assert message["From"] == "me@x.com"

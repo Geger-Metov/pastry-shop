@@ -111,8 +111,9 @@ sends a message, and stopping the notifier first only delays it.
 
 ## Phase 6. Reliability
 
-- [ ] **Idempotency:** the consumer stores each processed `id` and skips duplicates. Test:
-      deliver the same event twice, expect one message.
+- [x] **Idempotency:** per channel: the table `sent_notification` (`event_id`, `channel`), written
+      right after each successful send. Tests: the same event twice gives one message; after a
+      partial failure the retry sends only the failed channel.
 - [ ] **Retries with backoff** (3 attempts), then the message goes to the dead-letter queue.
       Test with a channel that always fails.
 - [ ] **Manual acknowledgement:** ack only after the messages were sent. Test: a crash before
